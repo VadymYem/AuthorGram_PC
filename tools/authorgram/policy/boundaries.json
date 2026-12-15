@@ -1,0 +1,530 @@
+{
+  "schema_version": 1,
+  "source_root": "Telegram/SourceFiles/",
+  "owned_prefix": "authorgram/",
+  "app_prefixes": [
+    "styles/",
+    "authorgram/"
+  ],
+  "modules": {
+    "authorgram/schema/": {
+      "own": [
+        "authorgram/schema/",
+        "authorgram/core/options.h"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "authorgram/ports/": {
+      "own": [
+        "authorgram/ports/",
+        "authorgram/schema/"
+      ],
+      "app": false,
+      "libraries": false
+    },
+    "authorgram/adapters/": {
+      "own": [
+        "authorgram/adapters/",
+        "authorgram/ports/",
+        "authorgram/schema/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/features/ghost/model/": {
+      "own": [
+        "authorgram/features/ghost/model/",
+        "authorgram/core/options.h",
+        "authorgram/core/id_list.h",
+        "authorgram/schema/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "authorgram/features/history/model/": {
+      "own": [
+        "authorgram/features/history/model/",
+        "authorgram/core/options.h",
+        "authorgram/schema/",
+        "authorgram/ports/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "authorgram/features/updates/model/": {
+      "own": [
+        "authorgram/features/updates/model/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "authorgram/features/stickers/model/": {
+      "own": [
+        "authorgram/features/stickers/model/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "authorgram/features/regdate/model/": {
+      "own": [
+        "authorgram/features/regdate/model/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "authorgram/features/stories/model/": {
+      "own": [
+        "authorgram/features/stories/model/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "authorgram/core/": {
+      "own": [
+        "authorgram/core/",
+        "authorgram/ports/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "authorgram/features/ghost/": {
+      "own": [
+        "authorgram/features/ghost/",
+        "authorgram/core/",
+        "authorgram/schema/",
+        "authorgram/ports/",
+        "authorgram/hooks/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/features/history/": {
+      "own": [
+        "authorgram/features/history/",
+        "authorgram/core/",
+        "authorgram/schema/",
+        "authorgram/ports/",
+        "authorgram/hooks/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/features/inspector/model/": {
+      "own": [
+        "authorgram/features/inspector/model/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "authorgram/features/inspector/": {
+      "own": [
+        "authorgram/features/inspector/",
+        "authorgram/core/",
+        "authorgram/schema/",
+        "authorgram/ports/",
+        "authorgram/hooks/",
+        "authorgram/display/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/features/jump/model/": {
+      "own": [
+        "authorgram/features/jump/model/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "authorgram/features/jump/": {
+      "own": [
+        "authorgram/features/jump/",
+        "authorgram/core/",
+        "authorgram/schema/",
+        "authorgram/ports/",
+        "authorgram/hooks/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/features/purge/model/": {
+      "own": [
+        "authorgram/features/purge/model/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "authorgram/features/purge/": {
+      "own": [
+        "authorgram/features/purge/",
+        "authorgram/core/",
+        "authorgram/schema/",
+        "authorgram/ports/",
+        "authorgram/hooks/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/features/instant_view/": {
+      "own": [
+        "authorgram/features/instant_view/",
+        "authorgram/core/",
+        "authorgram/schema/",
+        "authorgram/ports/",
+        "authorgram/hooks/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/features/updates/": {
+      "own": [
+        "authorgram/features/updates/",
+        "authorgram/core/",
+        "authorgram/schema/",
+        "authorgram/ports/",
+        "authorgram/hooks/",
+        "authorgram/adapters/qtnetwork/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/features/stories/": {
+      "own": [
+        "authorgram/features/stories/",
+        "authorgram/core/",
+        "authorgram/schema/",
+        "authorgram/ports/",
+        "authorgram/hooks/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/features/online/": {
+      "own": [
+        "authorgram/features/online/",
+        "authorgram/core/",
+        "authorgram/schema/",
+        "authorgram/ports/",
+        "authorgram/hooks/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/features/online/model/": {
+      "own": [
+        "authorgram/features/online/model/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "authorgram/display/": {
+      "own": [
+        "authorgram/display/",
+        "authorgram/core/",
+        "authorgram/schema/",
+        "authorgram/ports/",
+        "authorgram/hooks/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/admin/": {
+      "own": [
+        "authorgram/admin/",
+        "authorgram/core/",
+        "authorgram/schema/",
+        "authorgram/ports/",
+        "authorgram/hooks/",
+        "authorgram/display/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/chats/": {
+      "own": [
+        "authorgram/chats/",
+        "authorgram/core/",
+        "authorgram/schema/",
+        "authorgram/ports/",
+        "authorgram/hooks/",
+        "authorgram/display/",
+        "authorgram/features/cleanup/model/",
+        "authorgram/media/cache.h",
+        "authorgram/ext_host.h"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/compose/": {
+      "own": [
+        "authorgram/compose/",
+        "authorgram/core/",
+        "authorgram/schema/",
+        "authorgram/ports/",
+        "authorgram/hooks/",
+        "authorgram/display/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/filters/": {
+      "own": [
+        "authorgram/filters/",
+        "authorgram/core/",
+        "authorgram/schema/",
+        "authorgram/ports/",
+        "authorgram/hooks/",
+        "authorgram/display/",
+        "authorgram/adapters/qtnetwork/",
+        "authorgram/ext_host.h"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/interface/": {
+      "own": [
+        "authorgram/interface/",
+        "authorgram/core/",
+        "authorgram/schema/",
+        "authorgram/ports/",
+        "authorgram/hooks/",
+        "authorgram/display/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/links/": {
+      "own": [
+        "authorgram/links/",
+        "authorgram/core/",
+        "authorgram/schema/",
+        "authorgram/ports/",
+        "authorgram/hooks/",
+        "authorgram/display/",
+        "authorgram/ag_virustotal_ui.h",
+        "authorgram/ext_host.h"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/media/": {
+      "own": [
+        "authorgram/media/",
+        "authorgram/core/",
+        "authorgram/schema/",
+        "authorgram/ports/",
+        "authorgram/hooks/",
+        "authorgram/display/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/menu/": {
+      "own": [
+        "authorgram/menu/",
+        "authorgram/core/",
+        "authorgram/schema/",
+        "authorgram/ports/",
+        "authorgram/hooks/",
+        "authorgram/display/",
+        "authorgram/features/stickers/model/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/messages/": {
+      "own": [
+        "authorgram/messages/",
+        "authorgram/core/",
+        "authorgram/schema/",
+        "authorgram/ports/",
+        "authorgram/hooks/",
+        "authorgram/display/",
+        "authorgram/features/history/deleted_marks.h",
+        "authorgram/ext_ui_hooks.h"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/network/": {
+      "own": [
+        "authorgram/network/",
+        "authorgram/core/",
+        "authorgram/schema/",
+        "authorgram/ports/",
+        "authorgram/hooks/",
+        "authorgram/display/",
+        "authorgram/adapters/qtnetwork/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/privacy/": {
+      "own": [
+        "authorgram/privacy/",
+        "authorgram/core/",
+        "authorgram/schema/",
+        "authorgram/ports/",
+        "authorgram/hooks/",
+        "authorgram/display/",
+        "authorgram/features/regdate/model/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/services/": {
+      "own": [
+        "authorgram/services/",
+        "authorgram/core/",
+        "authorgram/schema/",
+        "authorgram/ports/",
+        "authorgram/hooks/",
+        "authorgram/display/",
+        "authorgram/adapters/qtnetwork/",
+        "authorgram/features/send_translation/model/",
+        "authorgram/ag_voice_providers.h",
+        "authorgram/ag_voice_store.h",
+        "authorgram/ext_host.h"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/snapshot/": {
+      "own": [
+        "authorgram/snapshot/",
+        "authorgram/core/",
+        "authorgram/schema/",
+        "authorgram/ports/",
+        "authorgram/hooks/",
+        "authorgram/display/",
+        "authorgram/interface/reply_colors.h"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/settings/": {
+      "own": [
+        "authorgram/settings/",
+        "authorgram/core/",
+        "authorgram/schema/",
+        "authorgram/ports/",
+        "authorgram/hooks/",
+        "authorgram/display/",
+        "authorgram/admin/",
+        "authorgram/chats/",
+        "authorgram/compose/",
+        "authorgram/features/ghost/model/",
+        "authorgram/features/history/",
+        "authorgram/features/presets/model/",
+        "authorgram/features/updates/checker.h",
+        "authorgram/features/quiet_hours/model/",
+        "authorgram/features/keyword_alerts/model/",
+        "authorgram/filters/",
+        "authorgram/interface/",
+        "authorgram/links/",
+        "authorgram/media/",
+        "authorgram/menu/",
+        "authorgram/messages/",
+        "authorgram/network/",
+        "authorgram/privacy/",
+        "authorgram/services/",
+        "authorgram/ag_analytics.h",
+        "authorgram/ag_badge_sync.h",
+        "authorgram/ag_badges_ui.h",
+        "authorgram/ag_feed_model.h",
+        "authorgram/ag_feed_ui.h",
+        "authorgram/ag_support_ui.h",
+        "authorgram/ag_virustotal_ui.h",
+        "authorgram/ag_voice_store.h",
+        "authorgram/ext_host.h",
+        "authorgram/ext_ui_hooks.h"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/hooks/": {
+      "own": [
+        "authorgram/hooks/",
+        "authorgram/core/",
+        "authorgram/schema/",
+        "authorgram/ports/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "authorgram/app/": {
+      "own": [
+        "authorgram/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/tests/": {
+      "own": [
+        "authorgram/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/features/presets/model/": {
+      "own": [
+        "authorgram/features/presets/model/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "authorgram/features/quiet_hours/model/": {
+      "own": [
+        "authorgram/features/quiet_hours/model/",
+        "authorgram/schema/",
+        "authorgram/core/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "authorgram/features/keyword_alerts/model/": {
+      "own": [
+        "authorgram/features/keyword_alerts/model/",
+        "authorgram/schema/",
+        "authorgram/core/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "authorgram/features/notifications/": {
+      "own": [
+        "authorgram/features/notifications/",
+        "authorgram/features/quiet_hours/model/",
+        "authorgram/features/keyword_alerts/model/",
+        "authorgram/core/",
+        "authorgram/schema/",
+        "authorgram/hooks/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "authorgram/features/send_translation/model/": {
+      "own": [
+        "authorgram/features/send_translation/model/",
+        "authorgram/schema/",
+        "authorgram/core/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "authorgram/features/cleanup/model/": {
+      "own": [
+        "authorgram/features/cleanup/model/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "authorgram/": {
+      "own": [
+        "authorgram/"
+      ],
+      "app": true,
+      "libraries": true
+    }
+  }
+}

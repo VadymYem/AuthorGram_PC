@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "options": {
+    "authorgram.spaceOnSend": true,
+    "authorgram.spaceOnEdit": true,
+    "authorgram.readingSpacing": true
+  }
+}

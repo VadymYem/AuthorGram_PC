@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "max_lines": 1000,
+  "owned": [
+    "Telegram/SourceFiles/authorgram/",
+    "Telegram/cmake/authorgram*.cmake",
+    "proto/",
+    "tools/authorgram/",
+    ".github/workflows/authorgram-*.yml"
+  ],
+  "generated": [
+    "tools/authorgram/package-lock.json"
+  ],
+  "extensions": [
+    ".c",
+    ".cc",
+    ".cpp",
+    ".cxx",
+    ".h",
+    ".hh",
+    ".hpp",
+    ".m",
+    ".mm",
+    ".swift",
+    ".py",
+    ".sh",
+    ".cmake",
+    ".proto",
+    ".style",
+    ".json",
+    ".yml",
+    ".yaml",
+    ".j2",
+    ".mjs"
+  ],
+  "filenames": [
+    "CMakeLists.txt"
+  ]
+}

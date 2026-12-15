@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+package authorgram.settings.v1;
+
+import "authorgram/options/v1/options.proto";
+
+// Link rules; the rules settings page edits them by hand.
+message LinkSettings {
+  option (authorgram.options.v1.page) = {
+    cpp_namespace: "Links"
+    scope: SCOPE_DEVICE
+    category: CATEGORY_RULES
+  };
+
+  optional bytes link_rules = 1 [(authorgram.options.v1.field) = {
+    cpp_name: "kRules"
+    title: "lng_authorgram_link_rules"
+    custom_ui: true
+    validator: "Validate"
+  }];
+  optional bool preview_link_rules = 2 [(authorgram.options.v1.field) = {
+    title: "lng_authorgram_link_previews"
+    keywords: [
+      "link preview",
+      "mirror",
+      "rules"
+    ]
+    custom_ui: true
+  }];
+  optional bool strip_tracking_parameters = 3 [(authorgram.options.v1.field) = {icon: "menuIconLink"}];
+}

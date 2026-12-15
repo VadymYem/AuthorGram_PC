@@ -1,0 +1,11 @@
+project_id_env: CROWDIN_PROJECT_ID
+api_token_env: CROWDIN_PERSONAL_TOKEN
+preserve_hierarchy: true
+files:
+  - source: /Telegram/Resources/langs/authorgram/authorgram.strings
+    translation: /Telegram/Resources/langs/authorgram/%two_letters_code%.strings
+    languages_mapping:
+      two_letters_code:
+        zh-CN: zh-hans
+        zh-TW: zh-hant
+        pt-BR: pt-br

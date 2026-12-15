@@ -1,0 +1,167 @@
+#include "authorgram/settings/cloud_backup.h"
+
+#include "api/api_common.h"
+#include "apiwrap.h"
+#include "data/data_document.h"
+#include "data/data_document_media.h"
+#include "data/data_file_origin.h"
+#include "data/data_media_types.h"
+#include "data/data_peer.h"
+#include "data/data_session.h"
+#include "data/data_types.h"
+#include "data/data_user.h"
+#include "history/history.h"
+#include "history/history_item.h"
+#include "lang/lang_keys.h"
+#include "main/main_session.h"
+#include "storage/localimageloader.h"
+#include "ui/chat/attach/attach_prepare.h"
+#include "window/window_session_controller.h"
+
+#include <QtCore/QFile>
+
+namespace AuthorGram {
+namespace {
+
+constexpr auto kSearchLimit = 20;
+constexpr auto kMaximumBackupBytes = 8 * 1024 * 1024;
+constexpr auto kFileName = "authorgram-settings.json";
+constexpr auto kTag = "#AuthorGramSettings";
+
+[[nodiscard]] DocumentData *FindBackup(
+		not_null<Main::Session*> session,
+		const MTPmessages_Messages &result,
+		FullMsgId *itemId) {
+	auto &owner = session->data();
+	const auto messages = result.match([](
+			const MTPDmessages_messagesNotModified &) {
+		return QVector<MTPMessage>();
+	}, [&](const auto &data) {
+		owner.processUsers(data.vusers());
+		owner.processChats(data.vchats());
+		return data.vmessages().v;
+	});
+	for (const auto &message : messages) {
+		if (!DateFromMessage(message)) {
+			continue;
+		}
+		const auto item = owner.addNewMessage(
+			message,
+			MessageFlags(),
+			NewMessageType::Existing);
+		const auto media = item ? item->media() : nullptr;
+		const auto document = media ? media->document() : nullptr;
+		if (document
+			&& document->filename() == QString::fromLatin1(kFileName)
+			&& document->size <= kMaximumBackupBytes) {
+			*itemId = item->fullId();
+			return document;
+		}
+	}
+	return nullptr;
+}
+
+[[nodiscard]] QByteArray LoadedBytes(
+		not_null<DocumentData*> document,
+		const std::shared_ptr<Data::DocumentMedia> &media) {
+	if (auto bytes = media->bytes(); !bytes.isEmpty()) {
+		return bytes;
+	}
+	auto file = QFile(document->filepath(true));
+	return file.open(QIODevice::ReadOnly)
+		? file.read(kMaximumBackupBytes + 1)
+		: QByteArray();
+}
+
+void Download(
+		not_null<Window::SessionController*> controller,
+		not_null<DocumentData*> document,
+		FullMsgId itemId,
+		Fn<void(QByteArray)> done) {
+	const auto media = document->createMediaView();
+	if (!document->loading()) {
+		document->save(itemId, QString());
+	}
+	const auto finish = crl::guard(controller, [=] {
+		auto bytes = LoadedBytes(document, media);
+		if (bytes.isEmpty() || bytes.size() > kMaximumBackupBytes) {
+			controller->showToast(
+				tr::lng_authorgram_config_restore_failed(tr::now));
+		} else {
+			done(std::move(bytes));
+		}
+	});
+	if (!document->loading()) {
+		finish();
+		return;
+	}
+	document->owner().documentLoadProgress(
+	) | rpl::filter([=](not_null<DocumentData*> updated) {
+		return updated == document && !document->loading();
+	}) | rpl::take(1) | rpl::on_next([=] {
+		finish();
+	}, controller->lifetime());
+}
+
+} // namespace
+
+void BackUpToSavedMessages(
+		gsl::not_null<Window::SessionController*> controller,
+		const QByteArray &data) {
+	const auto session = &controller->session();
+	if (data.isEmpty() || data.size() > kMaximumBackupBytes) {
+		controller->showToast(tr::lng_authorgram_config_backup_failed(tr::now));
+		return;
+	}
+	auto list = Ui::PreparedList();
+	auto &file = list.files.emplace_back(QString());
+	file.displayName = QString::fromLatin1(kFileName);
+	file.content = data;
+	file.size = data.size();
+	file.type = Ui::PreparedFile::Type::File;
+	file.caption = { QString::fromLatin1(kTag), {} };
+	auto action = Api::SendAction(session->data().history(session->user()));
+	action.clearDraft = false;
+	session->api().sendFiles(
+		std::move(list),
+		SendMediaType::File,
+		nullptr,
+		action);
+	controller->showToast(tr::lng_authorgram_config_backup_done(tr::now));
+}
+
+void RestoreFromSavedMessages(
+		gsl::not_null<Window::SessionController*> controller,
+		Fn<void(QByteArray)> done) {
+	const auto session = &controller->session();
+	session->api().request(MTPmessages_Search(
+		MTP_flags(0),
+		MTP_inputPeerSelf(),
+		MTP_string(QString::fromLatin1(kTag)),
+		MTP_inputPeerEmpty(), // from_id
+		MTP_inputPeerEmpty(), // saved_peer_id
+		MTPVector<MTPReaction>(), // saved_reaction
+		MTP_int(0), // top_msg_id
+		MTP_inputMessagesFilterDocument(),
+		MTP_int(0), // min_date
+		MTP_int(0), // max_date
+		MTP_int(0), // offset_id
+		MTP_int(0), // add_offset
+		MTP_int(kSearchLimit),
+		MTP_int(0), // max_id
+		MTP_int(0), // min_id
+		MTP_long(0) // hash
+	)).done(crl::guard(controller, [=](const MTPmessages_Messages &result) {
+		auto itemId = FullMsgId();
+		if (const auto document = FindBackup(session, result, &itemId)) {
+			Download(controller, document, itemId, done);
+		} else {
+			controller->showToast(
+				tr::lng_authorgram_config_restore_none(tr::now));
+		}
+	})).fail(crl::guard(controller, [=](const MTP::Error &) {
+		controller->showToast(tr::lng_authorgram_config_restore_failed(tr::now));
+	})).send();
+}
+
+} // namespace AuthorGram

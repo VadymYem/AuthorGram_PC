@@ -1,0 +1,194 @@
+# AuthorGram never ships the official Telegram API credentials. Build with
+# your own pair from https://my.telegram.org:
+#   AUTHORGRAM_API_ID=12345 AUTHORGRAM_API_HASH=0123456789abcdef makepkg -si
+# AUTHORGRAM_API_TEST=1 builds with the upstream test-only credentials instead;
+# such a package is meant for automated checks, not for daily use.
+
+pkgname=authorgram-desktop-git
+_repo=AuthorGram
+_td_commit=51743dfd01dff6179e2d8f7095729caa4e2222e9
+_tg_owt_commit=a9aea5d1b0bb02a9646941906d671186e9b8bace
+_tlottie_commit=92df98dc209bc39b1e567ec74a8c86a0af5239de
+_wallet_engine_commit=e59e0d89d7ee90c388bf36e3334c5b276f396697
+_tinyasr_commit=e034289132667fa8e87dd8d474a4dc59d447b2dc
+_tinylid_commit=dc720ee2289ff0cbf5959a888294be1b928ac072
+_patches_commit=cb0462cbe5e54f7db94d91a5986ecd32ce65943b
+pkgver=7.3.3.r0.g0000000
+pkgrel=1
+pkgdesc='Telegram Desktop based client with optional privacy and customization features'
+arch=('x86_64' 'aarch64')
+url='https://github.com/VadymYem/AuthorGram_PC'
+license=('GPL-3.0-or-later WITH OpenSSL-exception')
+depends=(
+  'abseil-cpp'
+  'ada'
+  'ffmpeg'
+  'glib2'
+  'glibc'
+  'hicolor-icon-theme'
+  'hunspell'
+  'kcoreaddons'
+  'libavif'
+  'libfido2'
+  'libgcc'
+  'libheif'
+  'libjpeg-turbo'
+  'libjxl'
+  'libpipewire'
+  'libsrtp'
+  'libstdc++'
+  'libvpx'
+  'libxcb'
+  'libxcomposite'
+  'libxdamage'
+  'libxext'
+  'libxfixes'
+  'libxkbcommon'
+  'libxrandr'
+  'libxtst'
+  'lz4'
+  'minizip'
+  'openal'
+  'openh264'
+  'openssl'
+  'opus'
+  'pipewire'
+  'qt6-base'
+  'qt6-declarative'
+  'qt6-imageformats'
+  'qt6-svg'
+  'qt6-wayland'
+  'rnnoise'
+  'xxhash'
+  'zlib'
+)
+makedepends=(
+  'boost'
+  'boost-libs'
+  'cmake'
+  'git'
+  'glib2-devel'
+  'gobject-introspection'
+  'gperf'
+  'libdrm'
+  'libxrender'
+  'mesa'
+  'microsoft-gsl'
+  'ninja'
+  'python'
+  'qt6-shadertools'
+  'range-v3'
+  'rust'
+  'tl-expected'
+  'vulkan-headers'
+)
+optdepends=(
+  'geoclue: geoinformation support'
+  'webkit2gtk-4.1: embedded browser features provided by webkit2gtk-4.1 (gtk3)'
+  'webkitgtk-6.0: embedded browser features provided by webkitgtk-6.0 (gtk4)'
+  'xdg-desktop-portal: desktop integration'
+)
+provides=('authorgram-desktop')
+conflicts=('authorgram-desktop')
+source=(
+  "$_repo::git+https://github.com/VadymYem/AuthorGram_PC.git#branch=main"
+  "td::git+https://github.com/tdlib/td.git#commit=$_td_commit"
+  "tg_owt::git+https://github.com/desktop-app/tg_owt.git#commit=$_tg_owt_commit"
+  "tlottie::git+https://github.com/dkaraush/tlottie.git#commit=$_tlottie_commit"
+  "wallet-engine::git+https://github.com/i582/wallet-engine.git#commit=$_wallet_engine_commit"
+  "tinyasr::git+https://github.com/dkaraush/tinyasr.git#commit=$_tinyasr_commit"
+  "tinylid::git+https://github.com/dkaraush/tinylid.git#commit=$_tinylid_commit"
+  "patches::git+https://github.com/desktop-app/patches.git#commit=$_patches_commit"
+)
+sha256sums=('SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP')
+
+pkgver() {
+  cd "$_repo"
+  printf '%s.r%s.g%s' \
+    "$(sed -n 's/^AppVersionStrSmall *//p' Telegram/build/version)" \
+    "$(git rev-list --count HEAD)" \
+    "$(git rev-parse --short=7 HEAD)"
+}
+
+prepare() {
+  cd "$_repo"
+  git submodule update --init --recursive --depth 1 --jobs 8
+  git -C "$srcdir/tg_owt" submodule update --init --recursive --depth 1 --jobs 8
+  git -C "$srcdir/wallet-engine" apply "$srcdir/patches/wallet-engine.patch"
+  mkdir -p "$srcdir/tdesktop_rust"
+  cp -r packaging/rust/. "$srcdir/tdesktop_rust/"
+  cargo fetch --locked --manifest-path "$srcdir/tdesktop_rust/Cargo.toml"
+  cargo fetch --locked --manifest-path "$srcdir/wallet-engine/bindgen/cpp/bindgen/Cargo.toml"
+  cargo fetch --locked --manifest-path "$srcdir/$_repo/Telegram/ThirdParty/twidget/rust/Cargo.toml"
+}
+
+build() {
+  local credentials=()
+  if [[ -z $AUTHORGRAM_API_ID || -z $AUTHORGRAM_API_HASH ]]; then
+    if [[ $AUTHORGRAM_API_TEST != 1 ]]; then
+      error 'Set AUTHORGRAM_API_ID and AUTHORGRAM_API_HASH to your own credentials from https://my.telegram.org.'
+      return 1
+    fi
+    warning 'Building with the test-only credentials (AUTHORGRAM_API_TEST=1).'
+    credentials=(-DTDESKTOP_API_TEST=ON)
+  fi
+  local published=()
+  if [[ -n $AUTHORGRAM_BUILD_PACKAGE ]]; then
+    published=(
+      -DAUTHORGRAM_BUILD_PACKAGE="$AUTHORGRAM_BUILD_PACKAGE"
+      -DAUTHORGRAM_BUILD_CHANNEL="$AUTHORGRAM_BUILD_CHANNEL"
+      -DAUTHORGRAM_BUILD_COMMIT="$AUTHORGRAM_BUILD_COMMIT"
+    )
+  fi
+
+  cmake -S td -B td/build -G Ninja \
+    -DCMAKE_BUILD_TYPE=None \
+    -DCMAKE_INSTALL_PREFIX="$srcdir/td/install" \
+    -DTD_E2E_ONLY=ON \
+    -Wno-dev
+  cmake --build td/build
+  cmake --install td/build
+
+  cmake -S tg_owt -B tg_owt/build -G Ninja \
+    -DCMAKE_BUILD_TYPE=None \
+    -DCMAKE_INSTALL_PREFIX="$srcdir/tg_owt/install" \
+    -DBUILD_SHARED_LIBS=OFF \
+    -Wno-dev
+  cmake --build tg_owt/build
+  cmake --install tg_owt/build
+
+  cargo build --offline --locked --release --manifest-path tdesktop_rust/Cargo.toml
+  local rust_prefix="$srcdir/tdesktop_rust/install"
+  install -Dm644 tdesktop_rust/target/release/libtdesktop_rust.a "$rust_prefix/lib/libtdesktop_rust.a"
+  install -Dm644 tlottie/include/tlottie.h "$rust_prefix/include/tlottie/tlottie.h"
+  install -Dm644 tinyasr/include/tinyasr.h "$rust_prefix/include/tinyasr/tinyasr.h"
+  install -Dm644 tinylid/include/tinylid.h "$rust_prefix/include/tinylid/tinylid.h"
+  (
+    cd tdesktop_rust
+    CARGO_NET_OFFLINE=true cargo run --offline --locked \
+      --manifest-path ../wallet-engine/bindgen/cpp/bindgen/Cargo.toml -- \
+      --library --out-dir "$rust_prefix/include/wallet_engine" \
+      target/release/libtdesktop_rust.so
+  )
+
+  cmake -S "$_repo" -B build -G Ninja \
+    -DCMAKE_BUILD_TYPE=None \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -Dtde2e_DIR="$srcdir/td/install/lib/cmake/tde2e" \
+    -Dtg_owt_DIR="$srcdir/tg_owt/install/lib/cmake/tg_owt" \
+    -DCMAKE_PREFIX_PATH="$rust_prefix;$srcdir/tg_owt/install" \
+    "${credentials[@]}" \
+    "${published[@]}"
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+}

@@ -1,0 +1,31 @@
+set(authorgram_generated_sources
+    authorgram/schema/gen/config/aliases.cpp
+    authorgram/schema/gen/config/filters.cpp
+    authorgram/schema/gen/config/history_exclusions.cpp
+    authorgram/schema/gen/config/link_inline_bots.cpp
+    authorgram/schema/gen/config/links.cpp
+    authorgram/schema/gen/config/main_menu.cpp
+    authorgram/schema/gen/config/menu.cpp
+    authorgram/schema/gen/config/notifications.cpp
+    authorgram/schema/gen/config/quick_replies.cpp
+    authorgram/schema/gen/config/services.cpp
+    authorgram/schema/gen/config/snapshot.cpp
+    authorgram/schema/gen/config/sticker_catalog.cpp
+    authorgram/schema/gen/config/text_replacements.cpp
+    authorgram/schema/gen/history/record.cpp
+)
+set(authorgram_generated_hook_sources
+    authorgram/hooks/gen/chats.cpp
+    authorgram/hooks/gen/compose.cpp
+    authorgram/hooks/gen/filters.cpp
+    authorgram/hooks/gen/ghost.cpp
+    authorgram/hooks/gen/history.cpp
+    authorgram/hooks/gen/interface.cpp
+    authorgram/hooks/gen/links.cpp
+    authorgram/hooks/gen/media.cpp
+    authorgram/hooks/gen/menu.cpp
+    authorgram/hooks/gen/messages.cpp
+    authorgram/hooks/gen/privacy.cpp
+    authorgram/hooks/gen/services.cpp
+    authorgram/hooks/gen/snapshot.cpp
+)

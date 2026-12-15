@@ -1,0 +1,30 @@
+// Generated from {{ page.source }} by tools/authorgram/codegen; do not edit.
+#pragma once
+
+#include "authorgram/core/options.h"
+{% if page.needs_codec %}
+#include "authorgram/schema/codec.h"
+{% endif %}
+
+namespace AuthorGram::{{ page.namespace }} {
+
+{% for name, ctype in page.custom_validators %}
+[[nodiscard]] bool {{ name }}(const {{ ctype }} &value);
+{% endfor %}
+{% if page.custom_validators %}
+
+{% endif %}
+{% for option in page.options %}
+inline {{ "constexpr" if option.constexpr else "const" }} auto {{ option.cpp_name }} = Option<{{ option.ctype }}>{
+{% for line in option.initializer %}
+{{ line }}
+{% endfor %}
+{% endfor %}
+
+inline void RegisterOptions(Registry &registry) {
+{% for option in page.options %}
+	Expects(registry.Add({{ option.cpp_name }}));
+{% endfor %}
+}
+
+} // namespace AuthorGram::{{ page.namespace }}

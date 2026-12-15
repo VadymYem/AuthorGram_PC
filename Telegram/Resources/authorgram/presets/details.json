@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "options": {
+    "authorgram.secondsInMessages": true,
+    "authorgram.showMessageId": true,
+    "authorgram.showServiceTime": true,
+    "authorgram.profileIdFormat": 1,
+    "authorgram.showProfileDc": true,
+    "authorgram.showRegistrationDate": true,
+    "authorgram.showContactStatus": true
+  }
+}

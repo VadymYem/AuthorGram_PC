@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "options": {
+    "authorgram.wideChannelPosts": true,
+    "authorgram.exactMessageCounters": true,
+    "authorgram.showForwardedMessageDate": true,
+    "authorgram.rememberReadingPosition": true,
+    "authorgram.disableScrollToNextChannel": true
+  }
+}

@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 💬 I want to ask a question
+    url: https://authorche.top/authorgram
+    about: Ask questions and talk about AuthorGram in the AuthorGram chat instead of opening an issue.
+  - name: 🐞 The bug also happens in official Telegram Desktop
+    url: https://github.com/telegramdesktop/tdesktop/issues
+    about: Only report it upstream after checking it in official Telegram Desktop. Never report AuthorGram-only problems there.
+  - name: 🚫 My account is banned or restricted
+    url: https://telegram.org/support
+    about: Only Telegram can review account restrictions. If a Nightly cannot log in, read the credentials notice in its release notes first.
+  - name: 📝 A Telegram string is mistranslated
+    url: https://translations.telegram.org
+    about: Telegram's own strings are translated there. Report AuthorGram strings in this repository instead.

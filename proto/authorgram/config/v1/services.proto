@@ -1,0 +1,77 @@
+syntax = "proto3";
+
+package authorgram.config.v1;
+
+import "buf/validate/validate.proto";
+import "authorgram/options/v1/options.proto";
+
+option (authorgram.options.v1.file) = {cpp_namespace: "ServicesSchema"};
+
+// Translation and transcription services; API keys live in the system keychain.
+message ServicesConfig {
+  option (authorgram.options.v1.document) = {
+    version: 2
+    validator: "ValidServicesConfig"
+  };
+  option (authorgram.options.v1.codec) = {require_fields: true};
+
+  string translation = 1;
+  string transcription = 2;
+  repeated ServiceInstance instances = 3;
+}
+
+message ServiceInstance {
+  option (authorgram.options.v1.codec) = {require_fields: true};
+
+  string id = 1 [(buf.validate.field).string.pattern = "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"];
+  string name = 2;
+  string kind = 3 [(buf.validate.field).string = {
+    in: [
+      "translation",
+      "transcription"
+    ]
+  }];
+  string protocol = 4 [(buf.validate.field).string = {
+    in: [
+      "openai",
+      "anthropic",
+      "deepl",
+      "deeplx",
+      "google",
+      "yandex",
+      "transmart",
+      "azure"
+    ]
+  }];
+  string base_url = 5;
+  string endpoint = 6;
+  string model = 7;
+  string credential_ref = 8 [(buf.validate.field).string.pattern = "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"];
+  bool use_key = 9;
+  string system_prompt = 10;
+  string prompt = 11;
+  string language = 12 [(buf.validate.field).string.pattern = "^([a-z]{2})?$"];
+  optional double temperature = 13 [(buf.validate.field).double = {
+    gte: 0
+    lte: 2
+  }];
+  // Azure resource region; empty for global resources and other protocols.
+  string region = 14 [(buf.validate.field).string.pattern = "^([a-z0-9]{1,32})?$"];
+}
+
+// Languages that messages sent in a chat are translated into before sending,
+// keyed by serialized peer id.
+message SendTranslations {
+  option (authorgram.options.v1.document) = {version: 1};
+  option (authorgram.options.v1.codec) = {require_fields: true};
+
+  map<string, string> languages = 1 [(buf.validate.field).map = {
+    max_pairs: 500
+    keys: {
+      string: {pattern: "^[1-9][0-9]{0,19}$"}
+    }
+    values: {
+      string: {pattern: "^[a-z]{2,3}(_[A-Za-z0-9]{2,8}){0,2}$"}
+    }
+  }];
+}
