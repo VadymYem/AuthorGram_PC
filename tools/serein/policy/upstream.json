@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "upstream": "https://github.com/telegramdesktop/tdesktop.git#dev",
+  "base": "d9e3a015e30b62e3af643e71d5198bc1c883a09a",
+  "source_root": "Telegram/SourceFiles/",
+  "owned_extra": [
+    "docs/serein/",
+    "Telegram/Resources/langs/serein/",
+    "Telegram/Resources/branding/",
+    "Telegram/Resources/qrc/serein.qrc",
+    "Telegram/build/api_credentials.local.cmake.example",
+    "BRANDING.md",
+    "README.md",
+    ".github/ISSUE_TEMPLATE/",
+    "Telegram/Resources/qrc/serein_opencc.qrc",
+    "Telegram/ThirdParty/OpenCC",
+    "Telegram/Resources/serein/",
+    "crowdin.yml",
+    "packaging/",
+    "Telegram/ThirdParty/doctest",
+    "flake.nix",
+    "flake.lock",
+    "Telegram/ThirdParty/quirc"
+  ],
+  "own_include_prefixes": [
+    "serein/"
+  ],
+  "hook_include_prefixes": [
+    "serein/hooks/"
+  ],
+  "submodule_overrides": [
+    "Telegram/lib_ui"
+  ],
+  "budget": {
+    "all_files": 277,
+    "all_added_lines": 2074,
+    "source_files": 196,
+    "source_added_lines": 1862,
+    "direct_include_files": 0,
+    "upstream_headers": 182
+  }
+}

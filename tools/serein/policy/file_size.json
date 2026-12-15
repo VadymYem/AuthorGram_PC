@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "max_lines": 1000,
+  "owned": [
+    "Telegram/SourceFiles/serein/",
+    "Telegram/cmake/serein*.cmake",
+    "proto/",
+    "tools/serein/",
+    ".github/workflows/serein-*.yml"
+  ],
+  "generated": [
+    "tools/serein/package-lock.json"
+  ],
+  "extensions": [
+    ".c",
+    ".cc",
+    ".cpp",
+    ".cxx",
+    ".h",
+    ".hh",
+    ".hpp",
+    ".m",
+    ".mm",
+    ".swift",
+    ".py",
+    ".sh",
+    ".cmake",
+    ".proto",
+    ".style",
+    ".json",
+    ".yml",
+    ".yaml",
+    ".j2",
+    ".mjs"
+  ],
+  "filenames": [
+    "CMakeLists.txt"
+  ]
+}

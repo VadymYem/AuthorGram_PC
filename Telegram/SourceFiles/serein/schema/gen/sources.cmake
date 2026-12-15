@@ -1,0 +1,31 @@
+set(serein_generated_sources
+    serein/schema/gen/config/aliases.cpp
+    serein/schema/gen/config/filters.cpp
+    serein/schema/gen/config/history_exclusions.cpp
+    serein/schema/gen/config/link_inline_bots.cpp
+    serein/schema/gen/config/links.cpp
+    serein/schema/gen/config/main_menu.cpp
+    serein/schema/gen/config/menu.cpp
+    serein/schema/gen/config/notifications.cpp
+    serein/schema/gen/config/quick_replies.cpp
+    serein/schema/gen/config/services.cpp
+    serein/schema/gen/config/snapshot.cpp
+    serein/schema/gen/config/sticker_catalog.cpp
+    serein/schema/gen/config/text_replacements.cpp
+    serein/schema/gen/history/record.cpp
+)
+set(serein_generated_hook_sources
+    serein/hooks/gen/chats.cpp
+    serein/hooks/gen/compose.cpp
+    serein/hooks/gen/filters.cpp
+    serein/hooks/gen/ghost.cpp
+    serein/hooks/gen/history.cpp
+    serein/hooks/gen/interface.cpp
+    serein/hooks/gen/links.cpp
+    serein/hooks/gen/media.cpp
+    serein/hooks/gen/menu.cpp
+    serein/hooks/gen/messages.cpp
+    serein/hooks/gen/privacy.cpp
+    serein/hooks/gen/services.cpp
+    serein/hooks/gen/snapshot.cpp
+)

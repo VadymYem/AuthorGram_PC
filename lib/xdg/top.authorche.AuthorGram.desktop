@@ -1,0 +1,22 @@
+[Desktop Entry]
+Name=AuthorGram
+Comment=Feature-rich Telegram client
+TryExec=AuthorGram
+Exec=AuthorGram -- %U
+Icon=top.authorche.AuthorGram
+Terminal=false
+StartupWMClass=AuthorGram
+Type=Application
+Categories=Chat;Network;InstantMessaging;Qt;
+MimeType=x-scheme-handler/tg;x-scheme-handler/tonsite;x-scheme-handler/ton;
+Keywords=tg;chat;im;messaging;messenger;sms;tdesktop;
+Actions=quit;
+DBusActivatable=true
+SingleMainWindow=true
+X-GNOME-UsesNotifications=true
+X-GNOME-SingleWindow=true
+
+[Desktop Action quit]
+Exec=AuthorGram -quit
+Name=Quit AuthorGram
+Icon=application-exit

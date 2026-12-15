@@ -1,0 +1,505 @@
+{
+  "schema_version": 1,
+  "source_root": "Telegram/SourceFiles/",
+  "owned_prefix": "serein/",
+  "app_prefixes": [
+    "styles/",
+    "authorgram/"
+  ],
+  "modules": {
+    "serein/schema/": {
+      "own": [
+        "serein/schema/",
+        "serein/core/options.h"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "serein/ports/": {
+      "own": [
+        "serein/ports/",
+        "serein/schema/"
+      ],
+      "app": false,
+      "libraries": false
+    },
+    "serein/adapters/": {
+      "own": [
+        "serein/adapters/",
+        "serein/ports/",
+        "serein/schema/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/features/ghost/model/": {
+      "own": [
+        "serein/features/ghost/model/",
+        "serein/core/options.h",
+        "serein/core/id_list.h",
+        "serein/schema/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "serein/features/history/model/": {
+      "own": [
+        "serein/features/history/model/",
+        "serein/core/options.h",
+        "serein/schema/",
+        "serein/ports/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "serein/features/updates/model/": {
+      "own": [
+        "serein/features/updates/model/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "serein/features/stickers/model/": {
+      "own": [
+        "serein/features/stickers/model/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "serein/features/regdate/model/": {
+      "own": [
+        "serein/features/regdate/model/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "serein/features/stories/model/": {
+      "own": [
+        "serein/features/stories/model/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "serein/core/": {
+      "own": [
+        "serein/core/",
+        "serein/ports/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "serein/features/ghost/": {
+      "own": [
+        "serein/features/ghost/",
+        "serein/core/",
+        "serein/schema/",
+        "serein/ports/",
+        "serein/hooks/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/features/history/": {
+      "own": [
+        "serein/features/history/",
+        "serein/core/",
+        "serein/schema/",
+        "serein/ports/",
+        "serein/hooks/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/features/inspector/model/": {
+      "own": [
+        "serein/features/inspector/model/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "serein/features/inspector/": {
+      "own": [
+        "serein/features/inspector/",
+        "serein/core/",
+        "serein/schema/",
+        "serein/ports/",
+        "serein/hooks/",
+        "serein/display/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/features/jump/model/": {
+      "own": [
+        "serein/features/jump/model/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "serein/features/jump/": {
+      "own": [
+        "serein/features/jump/",
+        "serein/core/",
+        "serein/schema/",
+        "serein/ports/",
+        "serein/hooks/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/features/purge/model/": {
+      "own": [
+        "serein/features/purge/model/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "serein/features/purge/": {
+      "own": [
+        "serein/features/purge/",
+        "serein/core/",
+        "serein/schema/",
+        "serein/ports/",
+        "serein/hooks/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/features/instant_view/": {
+      "own": [
+        "serein/features/instant_view/",
+        "serein/core/",
+        "serein/schema/",
+        "serein/ports/",
+        "serein/hooks/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/features/updates/": {
+      "own": [
+        "serein/features/updates/",
+        "serein/core/",
+        "serein/schema/",
+        "serein/ports/",
+        "serein/hooks/",
+        "serein/adapters/qtnetwork/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/features/stories/": {
+      "own": [
+        "serein/features/stories/",
+        "serein/core/",
+        "serein/schema/",
+        "serein/ports/",
+        "serein/hooks/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/features/online/": {
+      "own": [
+        "serein/features/online/",
+        "serein/core/",
+        "serein/schema/",
+        "serein/ports/",
+        "serein/hooks/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/features/online/model/": {
+      "own": [
+        "serein/features/online/model/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "serein/display/": {
+      "own": [
+        "serein/display/",
+        "serein/core/",
+        "serein/schema/",
+        "serein/ports/",
+        "serein/hooks/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/admin/": {
+      "own": [
+        "serein/admin/",
+        "serein/core/",
+        "serein/schema/",
+        "serein/ports/",
+        "serein/hooks/",
+        "serein/display/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/chats/": {
+      "own": [
+        "serein/chats/",
+        "serein/core/",
+        "serein/schema/",
+        "serein/ports/",
+        "serein/hooks/",
+        "serein/display/",
+        "serein/features/cleanup/model/",
+        "serein/media/cache.h"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/compose/": {
+      "own": [
+        "serein/compose/",
+        "serein/core/",
+        "serein/schema/",
+        "serein/ports/",
+        "serein/hooks/",
+        "serein/display/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/filters/": {
+      "own": [
+        "serein/filters/",
+        "serein/core/",
+        "serein/schema/",
+        "serein/ports/",
+        "serein/hooks/",
+        "serein/display/",
+        "serein/adapters/qtnetwork/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/interface/": {
+      "own": [
+        "serein/interface/",
+        "serein/core/",
+        "serein/schema/",
+        "serein/ports/",
+        "serein/hooks/",
+        "serein/display/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/links/": {
+      "own": [
+        "serein/links/",
+        "serein/core/",
+        "serein/schema/",
+        "serein/ports/",
+        "serein/hooks/",
+        "serein/display/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/media/": {
+      "own": [
+        "serein/media/",
+        "serein/core/",
+        "serein/schema/",
+        "serein/ports/",
+        "serein/hooks/",
+        "serein/display/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/menu/": {
+      "own": [
+        "serein/menu/",
+        "serein/core/",
+        "serein/schema/",
+        "serein/ports/",
+        "serein/hooks/",
+        "serein/display/",
+        "serein/features/stickers/model/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/messages/": {
+      "own": [
+        "serein/messages/",
+        "serein/core/",
+        "serein/schema/",
+        "serein/ports/",
+        "serein/hooks/",
+        "serein/display/",
+        "serein/features/history/deleted_marks.h"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/network/": {
+      "own": [
+        "serein/network/",
+        "serein/core/",
+        "serein/schema/",
+        "serein/ports/",
+        "serein/hooks/",
+        "serein/display/",
+        "serein/adapters/qtnetwork/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/privacy/": {
+      "own": [
+        "serein/privacy/",
+        "serein/core/",
+        "serein/schema/",
+        "serein/ports/",
+        "serein/hooks/",
+        "serein/display/",
+        "serein/features/regdate/model/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/services/": {
+      "own": [
+        "serein/services/",
+        "serein/core/",
+        "serein/schema/",
+        "serein/ports/",
+        "serein/hooks/",
+        "serein/display/",
+        "serein/adapters/qtnetwork/",
+        "serein/features/send_translation/model/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/snapshot/": {
+      "own": [
+        "serein/snapshot/",
+        "serein/core/",
+        "serein/schema/",
+        "serein/ports/",
+        "serein/hooks/",
+        "serein/display/",
+        "serein/interface/reply_colors.h"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/settings/": {
+      "own": [
+        "serein/settings/",
+        "serein/core/",
+        "serein/schema/",
+        "serein/ports/",
+        "serein/hooks/",
+        "serein/display/",
+        "serein/admin/",
+        "serein/chats/",
+        "serein/compose/",
+        "serein/features/ghost/model/",
+        "serein/features/history/",
+        "serein/features/presets/model/",
+        "serein/features/updates/checker.h",
+        "serein/features/quiet_hours/model/",
+        "serein/features/keyword_alerts/model/",
+        "serein/filters/",
+        "serein/interface/",
+        "serein/links/",
+        "serein/media/",
+        "serein/menu/",
+        "serein/messages/",
+        "serein/network/",
+        "serein/privacy/",
+        "serein/services/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/hooks/": {
+      "own": [
+        "serein/hooks/",
+        "serein/core/",
+        "serein/schema/",
+        "serein/ports/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "serein/app/": {
+      "own": [
+        "serein/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/tests/": {
+      "own": [
+        "serein/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/features/presets/model/": {
+      "own": [
+        "serein/features/presets/model/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "serein/features/quiet_hours/model/": {
+      "own": [
+        "serein/features/quiet_hours/model/",
+        "serein/schema/",
+        "serein/core/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "serein/features/keyword_alerts/model/": {
+      "own": [
+        "serein/features/keyword_alerts/model/",
+        "serein/schema/",
+        "serein/core/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "serein/features/notifications/": {
+      "own": [
+        "serein/features/notifications/",
+        "serein/features/quiet_hours/model/",
+        "serein/features/keyword_alerts/model/",
+        "serein/core/",
+        "serein/schema/",
+        "serein/hooks/"
+      ],
+      "app": true,
+      "libraries": true
+    },
+    "serein/features/send_translation/model/": {
+      "own": [
+        "serein/features/send_translation/model/",
+        "serein/schema/",
+        "serein/core/"
+      ],
+      "app": false,
+      "libraries": true
+    },
+    "serein/features/cleanup/model/": {
+      "own": [
+        "serein/features/cleanup/model/"
+      ],
+      "app": false,
+      "libraries": true
+    }
+  }
+}
