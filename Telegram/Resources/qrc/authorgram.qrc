@@ -1,0 +1,29 @@
+<RCC>
+  <qresource prefix="/authorgram">
+    <file alias="fonts/NotoSansBamum-Regular.ttf">../authorgram/fonts/NotoSansBamum-Regular.ttf</file>
+    <file alias="fonts/NotoSansLinearA-Regular.ttf">../authorgram/fonts/NotoSansLinearA-Regular.ttf</file>
+    <file alias="fonts/NotoSansTaiTham-Regular.ttf">../authorgram/fonts/NotoSansTaiTham-Regular.ttf</file>
+    <file alias="licenses/noto.txt">../authorgram/fonts/Noto-LICENSE.txt</file>
+    <file alias="fonts/unifont.otf">../authorgram/fonts/unifont.otf</file>
+    <file alias="fonts/unifont_upper.otf">../authorgram/fonts/unifont_upper.otf</file>
+    <file alias="licenses/unifont.txt">../authorgram/fonts/OFL.txt</file>
+    <file alias="presets/catalog.json">../authorgram/presets/catalog.json</file>
+    <file alias="presets/clean.json">../authorgram/presets/clean.json</file>
+    <file alias="presets/privacy.json">../authorgram/presets/privacy.json</file>
+    <file alias="presets/reader.json">../authorgram/presets/reader.json</file>
+    <file alias="presets/details.json">../authorgram/presets/details.json</file>
+    <file alias="presets/chinese.json">../authorgram/presets/chinese.json</file>
+    <file alias="presets/telegram_x.json">../authorgram/presets/telegram_x.json</file>
+    <file alias="badges/badge_author.svg">../icons/authorgram/badge_author.svg</file>
+    <file alias="badges/badge_love.svg">../icons/authorgram/badge_love.svg</file>
+    <file alias="badges/badge_support.svg">../icons/authorgram/badge_support.svg</file>
+    <file alias="badges/badge_support_pro.svg">../icons/authorgram/badge_support_pro.svg</file>
+    <file alias="regdate_points.json">../authorgram/regdate_points.json</file>
+    <file alias="licenses/regdate_points.txt">../authorgram/regdate_points.LICENSE</file>
+    <file alias="licenses/rapidjson.txt">../authorgram/licenses/rapidjson.txt</file>
+    <file alias="licenses/opencc.txt">../../ThirdParty/OpenCC/LICENSE</file>
+    <file alias="licenses/marisa.txt">../../ThirdParty/OpenCC/deps/marisa-0.3.1/COPYING.md</file>
+    <file alias="licenses/darts-clone.txt">../../ThirdParty/OpenCC/deps/darts-clone-0.32h/COPYING.md</file>
+    <file alias="licenses/quirc.txt">../../ThirdParty/quirc/LICENSE</file>
+  </qresource>
+</RCC>

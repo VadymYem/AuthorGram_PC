@@ -1,0 +1,408 @@
+syntax = "proto3";
+
+package authorgram.settings.v1;
+
+import "buf/validate/validate.proto";
+import "authorgram/options/v1/options.proto";
+
+message MessagesSettings {
+  option (authorgram.options.v1.page) = {
+    cpp_namespace: "Messages"
+    scope: SCOPE_DEVICE
+    category: CATEGORY_MESSAGES
+    subpage: {
+      title: "lng_authorgram_messages"
+      icon: "menuIconChatBubble"
+      keywords: [
+        "messages",
+        "time"
+      ]
+    }
+  };
+
+  optional bool seconds_in_messages = 1 [(authorgram.options.v1.field) = {
+    section: {
+      title: "lng_authorgram_time_and_info"
+      id: "time"
+      keywords: [
+        "time",
+        "info"
+      ]
+    }
+    keywords: [
+      "seconds",
+      "timestamp"
+    ]
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconTimer"
+  }];
+  optional bool show_forwarded_message_date = 2 [(authorgram.options.v1.field) = {
+    keywords: [
+      "forwarded",
+      "original time"
+    ]
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconForward"
+  }];
+  optional bool show_service_time = 3 [(authorgram.options.v1.field) = {
+    keywords: [
+      "service",
+      "time"
+    ]
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconInfo"
+  }];
+  optional bool show_message_id = 4 [(authorgram.options.v1.field) = {
+    keywords: [
+      "message ID",
+      "tooltip"
+    ]
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconOrderNumber"
+  }];
+  optional bool persian_calendar = 34 [(authorgram.options.v1.field) = {
+    keywords: [
+      "Persian",
+      "Jalali",
+      "Solar Hijri",
+      "calendar",
+      "date"
+    ]
+    note: "lng_authorgram_persian_calendar_note"
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconSchedule"
+  }];
+  optional bool exact_message_counters = 5 [(authorgram.options.v1.field) = {
+    section: {
+      title: "lng_authorgram_marks_and_counts"
+      id: "marks"
+      keywords: [
+        "labels",
+        "counts"
+      ]
+    }
+    keywords: [
+      "exact",
+      "views",
+      "replies"
+    ]
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconStats"
+  }];
+  optional bool hide_message_views = 6 [(authorgram.options.v1.field) = {
+    keywords: [
+      "hide",
+      "views"
+    ]
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconStealth"
+  }];
+  optional bool hide_channel_signature = 7 [(authorgram.options.v1.field) = {
+    keywords: [
+      "channel",
+      "signature"
+    ]
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconSigned"
+  }];
+  optional bool hide_edited_badge = 8 [(authorgram.options.v1.field) = {
+    keywords: [
+      "edited",
+      "badge"
+    ]
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconCaptionHide"
+  }];
+  optional string edited_mark = 9 [
+    (authorgram.options.v1.field) = {
+      keywords: [
+        "edited",
+        "label",
+        "text"
+      ]
+      refresh: REFRESH_MESSAGE_VIEW
+      disabled_by: "hide_edited_badge"
+      text: {placeholder: "lng_edited"}
+      icon: "menuIconTagEdit"
+    },
+    (buf.validate.field).string.max_len = 64
+  ];
+  optional string deleted_mark = 27 [
+    (authorgram.options.v1.field) = {
+      title: "lng_authorgram_deleted_mark_title"
+      keywords: [
+        "deleted",
+        "label",
+        "text",
+        "anti-recall"
+      ]
+      refresh: REFRESH_MESSAGE_VIEW
+      text: {placeholder: "lng_authorgram_deleted_mark"}
+      icon: "menuIconTagRemove"
+    },
+    (buf.validate.field).string.max_len = 64
+  ];
+  optional bool fade_deleted_messages = 28 [(authorgram.options.v1.field) = {
+    default_bool: true
+    keywords: [
+      "deleted",
+      "transparent",
+      "anti-recall"
+    ]
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconTransparent"
+  }];
+  optional bool highlight_history_marks = 37 [(authorgram.options.v1.field) = {
+    default_bool: true
+    keywords: [
+      "deleted",
+      "edited",
+      "red",
+      "icon",
+      "anti-recall"
+    ]
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconChangeColors"
+  }];
+  optional bool show_channel_badge = 29 [(authorgram.options.v1.field) = {
+    keywords: [
+      "channel",
+      "badge",
+      "sender"
+    ]
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconAdmin"
+  }];
+  optional bool hide_reactions = 10 [(authorgram.options.v1.field) = {
+    section: {
+      title: "lng_authorgram_reactions"
+      id: "reactions"
+      keywords: ["reactions"]
+    }
+    keywords: [
+      "hide",
+      "reactions"
+    ]
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconReactions"
+  }];
+  optional bool hide_private_reactions = 11 [(authorgram.options.v1.field) = {
+    keywords: [
+      "private",
+      "chat reactions"
+    ]
+    disabled_by: "hide_reactions"
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconProfile"
+  }];
+  optional bool hide_group_reactions = 12 [(authorgram.options.v1.field) = {
+    keywords: [
+      "group",
+      "chat reactions"
+    ]
+    disabled_by: "hide_reactions"
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconGroups"
+  }];
+  optional bool hide_channel_reactions = 13 [(authorgram.options.v1.field) = {
+    keywords: [
+      "channel",
+      "chat reactions"
+    ]
+    disabled_by: "hide_reactions"
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconChannel"
+  }];
+  optional bool hide_reaction_menu = 14 [(authorgram.options.v1.field) = {
+    keywords: [
+      "context menu",
+      "reaction panel"
+    ]
+    icon: "menuIconGroupReactions"
+  }];
+  optional bool hide_reaction_menu_when_selecting = 15 [(authorgram.options.v1.field) = {
+    keywords: [
+      "selection",
+      "reaction panel"
+    ]
+    icon: "menuIconMarkRead"
+  }];
+  optional bool disable_premium_sticker_effects = 16 [(authorgram.options.v1.field) = {
+    section: {
+      title: "lng_authorgram_effects"
+      id: "effects"
+      keywords: [
+        "effects",
+        "animation"
+      ]
+    }
+    keywords: [
+      "Premium",
+      "sticker effects"
+    ]
+    icon: "menuIconStickers"
+  }];
+  optional bool disable_emoji_interactions = 17 [(authorgram.options.v1.field) = {
+    keywords: [
+      "emoji",
+      "interactions"
+    ]
+    icon: "menuIconEmoji"
+  }];
+  optional bool disable_message_effects = 18 [(authorgram.options.v1.field) = {
+    keywords: ["message effects"]
+    icon: "menuIconUnique"
+  }];
+  optional bool reveal_spoilers = 19 [(authorgram.options.v1.field) = {
+    section: {
+      title: "lng_authorgram_content_display"
+      id: "content"
+      keywords: [
+        "content",
+        "display"
+      ]
+    }
+    keywords: [
+      "reveal",
+      "spoilers"
+    ]
+    note: "lng_authorgram_reveal_spoilers_note"
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconSpoiler"
+  }];
+  optional bool hide_quick_share = 20 [(authorgram.options.v1.field) = {
+    keywords: [
+      "quick forward",
+      "share"
+    ]
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconShareOff"
+  }];
+  optional bool hide_recommended_channels = 21 [(authorgram.options.v1.field) = {
+    keywords: [
+      "recommended",
+      "channels"
+    ]
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconShowAll"
+  }];
+  optional bool hide_premium_badges = 22 [(authorgram.options.v1.field) = {
+    keywords: [
+      "Premium",
+      "emoji status"
+    ]
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconPremium"
+  }];
+  optional bool hide_saved_tags = 23 [(authorgram.options.v1.field) = {
+    keywords: [
+      "saved messages",
+      "tags"
+    ]
+    icon: "menuIconSavedMessages"
+  }];
+  optional bool hide_private_chat_activities = 24 [(authorgram.options.v1.field) = {
+    keywords: [
+      "typing",
+      "recording",
+      "private chat"
+    ]
+    note: "lng_authorgram_private_activities_note"
+    icon: "menuIconDiscussion"
+  }];
+  optional bool reading_spacing = 25 [(authorgram.options.v1.field) = {
+    section: {
+      title: "lng_authorgram_section_reading"
+      id: "reading"
+      keywords: [
+        "reading",
+        "Chinese",
+        "spacing"
+      ]
+    }
+    keywords: [
+      "reading",
+      "spacing"
+    ]
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconFont"
+  }];
+  optional int32 reading_chinese = 26 [
+    (authorgram.options.v1.field) = {
+      note: "lng_authorgram_reading_chinese_note"
+      refresh: REFRESH_MESSAGE_VIEW
+    },
+    (buf.validate.field).int32 = {
+      gte: 0
+      lte: 2
+    }
+  ];
+  optional bool raise_selection_limit = 35 [(authorgram.options.v1.field) = {
+    section: {
+      title: "lng_authorgram_interaction"
+      id: "interaction"
+      keywords: [
+        "select",
+        "double click"
+      ]
+    }
+    keywords: [
+      "select",
+      "selection",
+      "limit",
+      "forward",
+      "delete",
+      "batch"
+    ]
+    note: "lng_authorgram_raise_selection_limit_note"
+    restart: true
+    icon: "menuIconSelect"
+  }];
+  optional bool double_click_edits_own = 36 [(authorgram.options.v1.field) = {
+    keywords: [
+      "double click",
+      "edit",
+      "own messages"
+    ]
+    note: "lng_authorgram_double_click_edits_own_note"
+    icon: "menuIconEdit"
+  }];
+  optional bool revoke_private_chat_deletion = 30 [(authorgram.options.v1.field) = {
+    section: {
+      title: "lng_authorgram_deleting"
+      id: "deleting"
+      keywords: [
+        "delete",
+        "moderate"
+      ]
+    }
+    keywords: [
+      "delete for everyone",
+      "clear history",
+      "private chat"
+    ]
+    icon: "menuIconClear"
+  }];
+  optional bool moderate_report_spam = 31 [(authorgram.options.v1.field) = {
+    keywords: [
+      "report spam",
+      "moderate"
+    ]
+    icon: "menuIconReport"
+  }];
+  optional bool moderate_delete_all = 32 [(authorgram.options.v1.field) = {
+    keywords: [
+      "delete all",
+      "moderate"
+    ]
+    icon: "menuIconDelete"
+  }];
+  optional bool moderate_ban = 33 [(authorgram.options.v1.field) = {
+    keywords: [
+      "ban",
+      "moderate"
+    ]
+    note: "lng_authorgram_delete_defaults_note"
+    icon: "menuIconBlock"
+  }];
+}

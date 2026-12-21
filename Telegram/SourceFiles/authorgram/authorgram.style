@@ -1,0 +1,174 @@
+using "ui/widgets/widgets.style";
+using "dialogs/dialogs.style";
+using "ui/menu_icons.style";
+using "settings/settings.style";
+
+authorgramSettingsTileSize: 30px;
+authorgramSettingsTileLeft: 18px;
+authorgramSettingsTileRadius: 9px;
+authorgramSettingsButton: SettingsButton(settingsButton) {
+	padding: margins(62px, 11px, 22px, 11px);
+	iconLeft: 18px;
+}
+authorgramSettingsButtonDescribed: SettingsButton(authorgramSettingsButton) {
+	padding: margins(62px, 11px, 22px, 11px);
+}
+authorgramSettingsAttentionButtonDescribed: SettingsButton(authorgramSettingsButtonDescribed) {
+	textFg: attentionButtonFg;
+	textFgOver: attentionButtonFgOver;
+}
+authorgramSettingsButtonPlainDescribed: SettingsButton(settingsButtonNoIcon) {
+	padding: margins(22px, 10px, 22px, 6px);
+}
+authorgramSettingsAbout: FlatLabel(settingsExperimentalAbout) {
+}
+authorgramSettingsAboutPadding: margins(62px, 0px, 22px, 12px);
+authorgramSettingsAboutPlainPadding: margins(22px, 0px, 22px, 10px);
+
+authorgramInspectorWidth: 480px;
+authorgramInspectorTextPadding: margins(22px, 4px, 22px, 8px);
+authorgramInspectorRaw: FlatLabel(defaultFlatLabel) {
+	minWidth: 100px;
+}
+authorgramPurgeOptionPadding: margins(22px, 8px, 22px, 4px);
+
+authorgramSnapshotWidth: 640px;
+authorgramSnapshotPadding: 16px;
+authorgramSnapshotHeaderHeight: 40px;
+authorgramSnapshotAvatarSize: 32px;
+authorgramSnapshotPreviewHeight: 200px;
+authorgramSnapshotPreviewMinimum: 80px;
+
+authorgramSenderOnlineSize: 11px;
+authorgramSenderOnlineStroke: 2px;
+authorgramHistoryMarkPalette: TextPalette(defaultTextPalette) {
+	linkFg: attentionButtonFg;
+	selectLinkFg: attentionButtonFg;
+}
+authorgramHistoryDeletedMark: IconEmoji {
+	icon: icon{{ "menu/delete-12x12", attentionButtonFg }};
+	padding: margins(0px, 3px, 2px, 0px);
+}
+authorgramHistoryEditedMark: IconEmoji {
+	icon: icon{{ "menu/edit-12x12", attentionButtonFg }};
+	padding: margins(0px, 3px, 2px, 0px);
+}
+
+authorgramStoryPreviewSize: size(135px, 240px);
+authorgramMediaMenuIconEdit: icon {{ "menu/edit", mediaviewMenuFg }};
+authorgramStoryCaption: InputField(defaultInputField) {
+	heightMax: 148px;
+}
+
+authorgramFormatToolbar: InnerDropdown(defaultInnerDropdown) {
+	scrollMargin: margins(4px, 4px, 4px, 4px);
+}
+authorgramFormatToolbarButton: IconButton(defaultIconButton) {
+	width: 36px;
+	height: 36px;
+	iconPosition: point(-1px, -1px);
+	rippleAreaPosition: point(0px, 0px);
+	rippleAreaSize: 36px;
+	ripple: defaultRippleAnimationBgOver;
+}
+authorgramFormatToolbarSkip: 4px;
+authorgramFormatBold: icon {{ "menu/rich/bold-24x24", menuIconColor }};
+authorgramFormatBoldActive: icon {{ "menu/rich/bold-24x24", windowActiveTextFg }};
+authorgramFormatItalic: icon {{ "menu/rich/italic-24x24", menuIconColor }};
+authorgramFormatItalicActive: icon {{ "menu/rich/italic-24x24", windowActiveTextFg }};
+authorgramFormatUnderline: icon {{ "menu/rich/underline-24x24", menuIconColor }};
+authorgramFormatUnderlineActive: icon {{ "menu/rich/underline-24x24", windowActiveTextFg }};
+authorgramFormatStrikeOut: icon {{ "menu/rich/strikeout-24x24", menuIconColor }};
+authorgramFormatStrikeOutActive: icon {{ "menu/rich/strikeout-24x24", windowActiveTextFg }};
+authorgramFormatCode: icon {{ "menu/rich/code-24x24", menuIconColor }};
+authorgramFormatCodeActive: icon {{ "menu/rich/code-24x24", windowActiveTextFg }};
+authorgramFormatSpoiler: icon {{ "menu/rich/spoiler-24x24", menuIconColor }};
+authorgramFormatSpoilerActive: icon {{ "menu/rich/spoiler-24x24", windowActiveTextFg }};
+authorgramFormatQuote: icon {{ "menu/rich/blockquote-24x24", menuIconColor }};
+authorgramFormatQuoteActive: icon {{ "menu/rich/blockquote-24x24", windowActiveTextFg }};
+authorgramFormatLink: icon {{ "menu/rich/link-24x24", menuIconColor }};
+authorgramFormatLinkActive: icon {{ "menu/rich/link-24x24", windowActiveTextFg }};
+authorgramFormatClear: icon {{ "menu/clear", menuIconColor }};
+
+compactDialogRow: DialogRow(defaultDialogRow) {
+	height: 54px;
+	padding: margins(10px, 6px, 10px, 6px);
+	photoSize: 40px;
+	nameLeft: 62px;
+	nameTop: 6px;
+	textLeft: 62px;
+	textTop: 28px;
+}
+twoLineDialogRow: DialogRow(defaultDialogRow) {
+	height: 82px;
+}
+threeLineDialogRow: DialogRow(defaultDialogRow) {
+	height: 102px;
+}
+compactTwoLineDialogRow: DialogRow(compactDialogRow) {
+	height: 74px;
+}
+compactThreeLineDialogRow: DialogRow(compactDialogRow) {
+	height: 94px;
+}
+
+menuIconRepeat: icon {{ "menu/repeat", menuIconColor }};
+menuIconAuthorGram: icon {{ "menu/authorgram", menuIconColor }};
+
+authorgramHomeCoverPadding: margins(16px, 20px, 16px, 16px);
+authorgramHomeCoverLogo: 72px;
+authorgramHomeCoverLogoSkip: 12px;
+authorgramHomeCoverLineSkip: 4px;
+authorgramAboutIntro: FlatLabel(defaultFlatLabel) {
+	align: align(top);
+	minWidth: 40px;
+}
+
+authorgramFolderDesk: icon {{ "authorgram/folders/desk-28x28", sideBarIconFg }};
+authorgramFolderDeskActive: icon {{ "authorgram/folders/desk-28x28", sideBarIconFgActive }};
+authorgramFolderDeskTabs: icon {{ "authorgram/folders/desk-18x18", windowSubTextFg }};
+authorgramFolderDeskUserpic: icon {{ "authorgram/folders/desk-28x28", windowFgActive }};
+authorgramFolderCalendar: icon {{ "authorgram/folders/calendar-28x28", sideBarIconFg }};
+authorgramFolderCalendarActive: icon {{ "authorgram/folders/calendar-28x28", sideBarIconFgActive }};
+authorgramFolderCalendarTabs: icon {{ "authorgram/folders/calendar-18x18", windowSubTextFg }};
+authorgramFolderCalendarUserpic: icon {{ "authorgram/folders/calendar-28x28", windowFgActive }};
+authorgramFolderPin: icon {{ "authorgram/folders/pin-28x28", sideBarIconFg }};
+authorgramFolderPinActive: icon {{ "authorgram/folders/pin-28x28", sideBarIconFgActive }};
+authorgramFolderPinTabs: icon {{ "authorgram/folders/pin-18x18", windowSubTextFg }};
+authorgramFolderPinUserpic: icon {{ "authorgram/folders/pin-28x28", windowFgActive }};
+authorgramFolderDocument: icon {{ "authorgram/folders/document-28x28", sideBarIconFg }};
+authorgramFolderDocumentActive: icon {{ "authorgram/folders/document-28x28", sideBarIconFgActive }};
+authorgramFolderDocumentTabs: icon {{ "authorgram/folders/document-18x18", windowSubTextFg }};
+authorgramFolderDocumentUserpic: icon {{ "authorgram/folders/document-28x28", windowFgActive }};
+authorgramFolderTools: icon {{ "authorgram/folders/tools-28x28", sideBarIconFg }};
+authorgramFolderToolsActive: icon {{ "authorgram/folders/tools-28x28", sideBarIconFgActive }};
+authorgramFolderToolsTabs: icon {{ "authorgram/folders/tools-18x18", windowSubTextFg }};
+authorgramFolderToolsUserpic: icon {{ "authorgram/folders/tools-28x28", windowFgActive }};
+authorgramFolderWrench: icon {{ "authorgram/folders/wrench-28x28", sideBarIconFg }};
+authorgramFolderWrenchActive: icon {{ "authorgram/folders/wrench-28x28", sideBarIconFgActive }};
+authorgramFolderWrenchTabs: icon {{ "authorgram/folders/wrench-18x18", windowSubTextFg }};
+authorgramFolderWrenchUserpic: icon {{ "authorgram/folders/wrench-28x28", windowFgActive }};
+authorgramFolderCamera: icon {{ "authorgram/folders/camera-28x28", sideBarIconFg }};
+authorgramFolderCameraActive: icon {{ "authorgram/folders/camera-28x28", sideBarIconFgActive }};
+authorgramFolderCameraTabs: icon {{ "authorgram/folders/camera-18x18", windowSubTextFg }};
+authorgramFolderCameraUserpic: icon {{ "authorgram/folders/camera-28x28", windowFgActive }};
+authorgramFolderHeadphones: icon {{ "authorgram/folders/headphones-28x28", sideBarIconFg }};
+authorgramFolderHeadphonesActive: icon {{ "authorgram/folders/headphones-28x28", sideBarIconFgActive }};
+authorgramFolderHeadphonesTabs: icon {{ "authorgram/folders/headphones-18x18", windowSubTextFg }};
+authorgramFolderHeadphonesUserpic: icon {{ "authorgram/folders/headphones-28x28", windowFgActive }};
+authorgramFolderPaw: icon {{ "authorgram/folders/paw-28x28", sideBarIconFg }};
+authorgramFolderPawActive: icon {{ "authorgram/folders/paw-28x28", sideBarIconFgActive }};
+authorgramFolderPawTabs: icon {{ "authorgram/folders/paw-18x18", windowSubTextFg }};
+authorgramFolderPawUserpic: icon {{ "authorgram/folders/paw-28x28", windowFgActive }};
+authorgramFolderCoffee: icon {{ "authorgram/folders/coffee-28x28", sideBarIconFg }};
+authorgramFolderCoffeeActive: icon {{ "authorgram/folders/coffee-28x28", sideBarIconFgActive }};
+authorgramFolderCoffeeTabs: icon {{ "authorgram/folders/coffee-18x18", windowSubTextFg }};
+authorgramFolderCoffeeUserpic: icon {{ "authorgram/folders/coffee-28x28", windowFgActive }};
+authorgramFolderBooks: icon {{ "authorgram/folders/books-28x28", sideBarIconFg }};
+authorgramFolderBooksActive: icon {{ "authorgram/folders/books-28x28", sideBarIconFgActive }};
+authorgramFolderBooksTabs: icon {{ "authorgram/folders/books-18x18", windowSubTextFg }};
+authorgramFolderBooksUserpic: icon {{ "authorgram/folders/books-28x28", windowFgActive }};
+authorgramFolderMountain: icon {{ "authorgram/folders/mountain-28x28", sideBarIconFg }};
+authorgramFolderMountainActive: icon {{ "authorgram/folders/mountain-28x28", sideBarIconFgActive }};
+authorgramFolderMountainTabs: icon {{ "authorgram/folders/mountain-18x18", windowSubTextFg }};
+authorgramFolderMountainUserpic: icon {{ "authorgram/folders/mountain-28x28", windowFgActive }};

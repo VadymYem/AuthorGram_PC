@@ -1,0 +1,8 @@
+{
+  "version": 2,
+  "options": {
+    "authorgram.searchOwnChatsOnly": true,
+    "authorgram.hideSharePhonePrompt": true,
+    "authorgram.showSessionDetails": true
+  }
+}

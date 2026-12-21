@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "options": {
+    "authorgram.hideSponsoredMessages": true,
+    "authorgram.hideProxySponsor": true,
+    "authorgram.hidePremiumPromotions": true,
+    "authorgram.hideBirthdaySuggestions": true,
+    "authorgram.hideRecommendedChannels": true,
+    "authorgram.hideGiftButton": true,
+    "authorgram.hideStarsReactionButton": true,
+    "authorgram.hideRecommendedStickers": true,
+    "authorgram.hideRecommendedEmoji": true,
+    "authorgram.hideGifCategories": true,
+    "authorgram.hideGreetingSticker": true,
+    "authorgram.disablePremiumStickerEffects": true,
+    "authorgram.disableMessageEffects": true,
+    "authorgram.disableEmojiInteractions": true,
+    "authorgram.hideProfileGifts": true,
+    "authorgram.hidePrivateChatActivities": true,
+    "authorgram.hideReactionMenu": true,
+    "authorgram.hideReactionMenuWhenSelecting": true,
+    "authorgram.hideStories": true,
+    "authorgram.chatListCompact": true
+  }
+}

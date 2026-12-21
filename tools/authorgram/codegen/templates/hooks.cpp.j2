@@ -1,0 +1,21 @@
+// Generated from {{ page.source }} by tools/authorgram/codegen; do not edit.
+#include "authorgram/hooks/gen/{{ page.stem }}.h"
+
+#include "authorgram/core/options.h"
+#include "authorgram/schema/gen/{{ page.header }}"
+
+namespace AuthorGram::Hooks::{{ page.namespace }} {
+{% for option in page.options %}
+{% set session = "gsl::not_null<Main::Session*> session" if option.account else "" %}
+{% set store = "ForAccount(session)" if option.account else "ForDevice()" %}
+
+{{ option.ctype }} {{ option.accessor }}({{ session }}) {
+	return {{ store }}.Get(AuthorGram::{{ page.namespace }}::{{ option.cpp_name }});
+}
+
+rpl::producer<{{ option.ctype }}> {{ option.accessor }}Value({{ session }}) {
+	return {{ store }}.Value(AuthorGram::{{ page.namespace }}::{{ option.cpp_name }});
+}
+{% endfor %}
+
+} // namespace AuthorGram::Hooks::{{ page.namespace }}

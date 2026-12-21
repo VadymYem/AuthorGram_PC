@@ -1,0 +1,252 @@
+syntax = "proto3";
+
+package authorgram.settings.v1;
+
+import "buf/validate/validate.proto";
+import "authorgram/options/v1/options.proto";
+
+message MediaSettings {
+  option (authorgram.options.v1.page) = {
+    cpp_namespace: "Media"
+    scope: SCOPE_DEVICE
+    category: CATEGORY_MEDIA
+    subpage: {
+      title: "lng_authorgram_media"
+      icon: "menuIconPhoto"
+      keywords: [
+        "media",
+        "sticker",
+        "emoji"
+      ]
+    }
+  };
+
+  optional int32 sticker_scale = 1 [
+    (authorgram.options.v1.field) = {
+      section: {
+        title: "lng_authorgram_section_stickers"
+        id: "stickers"
+        keywords: [
+          "sticker",
+          "emoji"
+        ]
+      }
+      refresh: REFRESH_MESSAGE_VIEW
+      default_int: 100
+      keywords: [
+        "sticker",
+        "size"
+      ]
+      choice: {suffix: "%"}
+      icon: "menuIconEnlarge"
+    },
+    (buf.validate.field).int32 = {
+      in: [
+        50,
+        75,
+        100,
+        125,
+        150,
+        175,
+        200
+      ]
+    }
+  ];
+  optional bool hide_sticker_time = 2 [(authorgram.options.v1.field) = {
+    keywords: [
+      "sticker",
+      "time"
+    ]
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconTimer"
+  }];
+  optional bool rounded_stickers = 13 [(authorgram.options.v1.field) = {
+    keywords: [
+      "sticker",
+      "rounded",
+      "corners"
+    ]
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconStickers"
+  }];
+  optional int32 recent_sticker_limit = 3 [
+    (authorgram.options.v1.field) = {
+      keywords: [
+        "recent",
+        "sticker",
+        "limit"
+      ]
+      number: {zero_label: "lng_authorgram_preview_follow"}
+      icon: "menuIconReschedule"
+    },
+    (buf.validate.field).int32 = {
+      gte: 0
+      lte: 200
+    }
+  ];
+  optional bool hide_group_stickers = 4 [(authorgram.options.v1.field) = {
+    keywords: [
+      "group",
+      "sticker"
+    ]
+    icon: "menuIconGroupsHide"
+  }];
+  optional bool hide_recommended_stickers = 5 [(authorgram.options.v1.field) = {
+    keywords: [
+      "recommended",
+      "sticker"
+    ]
+    icon: "menuIconStickerAdd"
+  }];
+  optional bool hide_recommended_emoji = 6 [(authorgram.options.v1.field) = {
+    keywords: [
+      "recommended",
+      "emoji"
+    ]
+    icon: "menuIconEmoji"
+  }];
+  optional bool hide_greeting_sticker = 8 [(authorgram.options.v1.field) = {
+    keywords: [
+      "greeting",
+      "sticker"
+    ]
+    icon: "menuIconWelcomeMessage"
+  }];
+  optional bool sticker_pack_author = 16 [(authorgram.options.v1.field) = {
+    keywords: [
+      "sticker",
+      "emoji",
+      "pack",
+      "author",
+      "creator"
+    ]
+    icon: "menuIconProfile"
+  }];
+  optional string sticker_author_bot = 14 [
+    (authorgram.options.v1.field) = {
+      title: "lng_authorgram_sticker_author_bot"
+      keywords: [
+        "sticker",
+        "author",
+        "bot",
+        "lookup"
+      ]
+      note: "lng_authorgram_sticker_author_bot_note"
+      text: {placeholder: "lng_authorgram_sticker_author_bot_placeholder"}
+      icon: "menuIconBot"
+    },
+    (buf.validate.field).string = {
+      max_len: 33
+      pattern: "^(@?[A-Za-z][A-Za-z0-9_]{3,31})?$"
+    }
+  ];
+  optional bool hide_gif_categories = 7 [(authorgram.options.v1.field) = {
+    section: {
+      title: "lng_authorgram_section_gifs_videos"
+      id: "gifs-videos"
+      keywords: [
+        "GIF",
+        "video"
+      ]
+    }
+    keywords: [
+      "GIF",
+      "categories"
+    ]
+    icon: "menuIconGif"
+  }];
+  optional bool disable_video_autoplay = 9 [(authorgram.options.v1.field) = {
+    keywords: [
+      "video",
+      "autoplay"
+    ]
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconStartStream"
+  }];
+  optional bool gif_playback_controls = 10 [(authorgram.options.v1.field) = {
+    keywords: [
+      "GIF",
+      "playback",
+      "controls"
+    ]
+    icon: "menuIconCustomize"
+  }];
+  optional bool mp4_file_preview = 11 [(authorgram.options.v1.field) = {
+    keywords: [
+      "MP4",
+      "file",
+      "preview"
+    ]
+    icon: "menuIconFile"
+  }];
+  optional bool force_click_preview = 15 [(authorgram.options.v1.field) = {
+    keywords: [
+      "Force Click",
+      "Force Touch",
+      "trackpad",
+      "preview",
+      "haptic"
+    ]
+    note: "lng_authorgram_force_click_preview_note"
+    icon: "menuIconTouchID"
+  }];
+  optional bool downloads_per_chat = 17 [(authorgram.options.v1.field) = {
+    section: {
+      title: "lng_authorgram_section_more_media"
+      id: "more-media"
+      keywords: [
+        "files",
+        "voice",
+        "stories"
+      ]
+    }
+    keywords: [
+      "download",
+      "folder",
+      "chat",
+      "channel",
+      "organize"
+    ]
+    note: "lng_authorgram_downloads_per_chat_note"
+    icon: "menuIconShowInFolder"
+  }];
+  optional bool denoise_voice_messages = 12 [(authorgram.options.v1.field) = {
+    keywords: [
+      "noise",
+      "voice",
+      "recording",
+      "microphone"
+    ]
+    note: "lng_authorgram_denoise_voice_messages_note"
+    icon: "menuIconVideoChat"
+  }];
+  optional bool story_posting = 18 [(authorgram.options.v1.field) = {
+    keywords: [
+      "story",
+      "stories",
+      "post",
+      "publish",
+      "close friends"
+    ]
+    note: "lng_authorgram_story_posting_note"
+    icon: "menuIconStoriesSavedSection"
+  }];
+  optional bool expanded_audio_player = 19 [(authorgram.options.v1.field) = {icon: "menuIconVideoChat"}];
+  optional bool remember_playback_position = 20 [(authorgram.options.v1.field) = {icon: "menuIconTimer"}];
+  optional bool space_playback = 21 [(authorgram.options.v1.field) = {icon: "menuIconVideoChat"}];
+  optional int32 downloads_category = 22 [
+    (authorgram.options.v1.field) = {
+      hidden: true
+      scope: SCOPE_ACCOUNT
+    },
+    (buf.validate.field).int32 = {
+      gte: 0
+      lte: 4
+    }
+  ];
+  optional bool downloads_all_accounts = 23 [(authorgram.options.v1.field) = {
+    hidden: true
+    scope: SCOPE_ACCOUNT
+  }];
+  optional bool sequential_downloads = 24 [(authorgram.options.v1.field) = {icon: "menuIconDownload"}];
+}

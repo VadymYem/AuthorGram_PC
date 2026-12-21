@@ -1,0 +1,326 @@
+syntax = "proto3";
+
+package authorgram.settings.v1;
+
+import "buf/validate/validate.proto";
+import "authorgram/options/v1/options.proto";
+
+message InterfaceSettings {
+  option (authorgram.options.v1.page) = {
+    cpp_namespace: "Interface"
+    scope: SCOPE_DEVICE
+    category: CATEGORY_INTERFACE
+    subpage: {
+      title: "lng_authorgram_interface"
+      icon: "menuIconPalette"
+      keywords: [
+        "interface",
+        "appearance"
+      ]
+    }
+  };
+
+  optional int32 bubble_roundness = 1 [
+    (authorgram.options.v1.field) = {
+      section: {
+        title: "lng_authorgram_roundness_and_shapes"
+        id: "roundness"
+        keywords: [
+          "corners",
+          "shapes"
+        ]
+      }
+      restart: true
+    },
+    (buf.validate.field).int32 = {
+      gte: 10
+      lte: 100
+    }
+  ];
+  optional int32 avatar_roundness = 2 [
+    (authorgram.options.v1.field) = {restart: true},
+    (buf.validate.field).int32 = {
+      gte: 10
+      lte: 100
+    }
+  ];
+  optional bool uniform_avatar_shapes = 3 [(authorgram.options.v1.field) = {
+    custom_ui: true
+    restart: true
+  }];
+  optional int32 text_message_width = 4 [
+    (authorgram.options.v1.field) = {
+      section: {
+        title: "lng_authorgram_message_style"
+        id: "message-style"
+        keywords: [
+          "messages",
+          "style"
+        ]
+      }
+      refresh: REFRESH_MESSAGE_VIEW
+      keywords: [
+        "text",
+        "width"
+      ]
+      number: {
+        zero_label: "lng_authorgram_preview_follow"
+        suffix: "%"
+        hint: "lng_authorgram_text_width_hint"
+      }
+      icon: "menuIconFont"
+    },
+    (buf.validate.field).int32 = {
+      gte: 50
+      lte: 400
+    }
+  ];
+  optional bool wide_channel_posts = 5 [(authorgram.options.v1.field) = {
+    keywords: [
+      "channel",
+      "width"
+    ]
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconEnlarge"
+  }];
+  optional bool hide_bubble_tail = 6 [(authorgram.options.v1.field) = {
+    keywords: [
+      "bubble",
+      "tail"
+    ]
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconChatBubble"
+  }];
+  optional bool theme_reply_colors = 7 [(authorgram.options.v1.field) = {
+    keywords: [
+      "reply",
+      "quote",
+      "color"
+    ]
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconChangeColors"
+  }];
+  optional bool hide_reply_thumbnail = 8 [(authorgram.options.v1.field) = {
+    keywords: [
+      "reply",
+      "thumbnail"
+    ]
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconReply"
+  }];
+  optional bool ignore_chat_theme = 9 [(authorgram.options.v1.field) = {
+    keywords: [
+      "chat",
+      "theme",
+      "wallpaper"
+    ]
+    icon: "menuIconPhoto"
+  }];
+  optional string monospace_font = 27 [(authorgram.options.v1.field) = {
+    section: {
+      title: "lng_authorgram_fonts"
+      id: "fonts"
+    }
+    custom_ui: true
+    restart: true
+    icon: "menuIconFont"
+  }];
+  optional bool monospace_ligatures = 28 [(authorgram.options.v1.field) = {
+    restart: true
+    icon: "menuIconFont"
+  }];
+  optional bytes main_menu = 10 [(authorgram.options.v1.field) = {
+    section: {
+      title: "lng_authorgram_main_menu"
+      id: "main-menu-heading"
+      keywords: [
+        "menu",
+        "title"
+      ]
+    }
+    cpp_name: "kMainMenuConfig"
+    validator: "ValidMainMenuBytes"
+  }];
+  optional bool menu_shortcuts = 18 [(authorgram.options.v1.field) = {
+    keywords: [
+      "main menu",
+      "tray",
+      "ghost",
+      "presentation",
+      "recent chats"
+    ]
+    note: "lng_authorgram_menu_shortcuts_note"
+    restart: true
+    icon: "menuIconToMainMenu"
+  }];
+  optional int32 notification_delay = 12 [
+    (authorgram.options.v1.field) = {
+      section: {
+        title: "lng_authorgram_section_notifications"
+        id: "notifications"
+        keywords: [
+          "notification",
+          "window"
+        ]
+      }
+    },
+    (buf.validate.field).int32 = {
+      in: [
+        0,
+        500,
+        1000,
+        2000,
+        5000,
+        10000,
+        30000,
+        60000
+      ]
+    }
+  ];
+  optional int32 other_device_notification_delay = 13 [(buf.validate.field).int32 = {
+    in: [
+      0,
+      500,
+      1000,
+      2000,
+      5000,
+      10000,
+      30000,
+      60000
+    ]
+  }];
+  optional bool center_top_notifications = 17 [(authorgram.options.v1.field) = {
+    keywords: [
+      "notification",
+      "position",
+      "center"
+    ]
+    note: "lng_authorgram_center_top_notifications_note"
+    icon: "menuIconNotifications"
+  }];
+  optional bytes quiet_hours = 21 [(authorgram.options.v1.field) = {
+    title: "lng_authorgram_quiet_hours"
+    keywords: [
+      "quiet",
+      "do not disturb",
+      "schedule",
+      "night"
+    ]
+    custom_ui: true
+    validator: "ValidQuietHoursBytes"
+  }];
+  optional bool hide_app_icon_badge = 11 [(authorgram.options.v1.field) = {
+    keywords: [
+      "dock",
+      "icon",
+      "badge"
+    ]
+    icon: "menuIconDockBounce"
+  }];
+  optional bytes global_shortcut = 19 [(authorgram.options.v1.field) = {
+    section: {
+      title: "lng_authorgram_section_app"
+      id: "app"
+      keywords: [
+        "shortcut",
+        "accounts",
+        "updates"
+      ]
+    }
+    title: "lng_authorgram_global_shortcut"
+    keywords: [
+      "global",
+      "shortcut",
+      "hotkey",
+      "show",
+      "window"
+    ]
+    custom_ui: true
+  }];
+  optional bool halfwidth_ui_punctuation = 14 [(authorgram.options.v1.field) = {
+    keywords: [
+      "text",
+      "punctuation"
+    ]
+    restart: true
+    icon: "menuIconTranslate"
+  }];
+  optional bool more_accounts = 15 [(authorgram.options.v1.field) = {
+    keywords: [
+      "accounts",
+      "limit",
+      "multiple"
+    ]
+    note: "lng_authorgram_more_accounts_note"
+    icon: "menuIconAddAccount"
+  }];
+  optional bool check_updates = 16 [(authorgram.options.v1.field) = {
+    keywords: [
+      "updates",
+      "GitHub",
+      "version"
+    ]
+    default_bool: true
+    custom_ui: true
+  }];
+  optional bool online_status_in_chats = 22 [(authorgram.options.v1.field) = {
+    section: {
+      title: "lng_authorgram_section_online_status"
+      id: "online"
+      keywords: [
+        "online",
+        "last seen",
+        "presence"
+      ]
+    }
+    keywords: [
+      "online",
+      "last seen",
+      "chat list"
+    ]
+    refresh: REFRESH_DIALOG_LIST
+    icon: "menuIconChats"
+  }];
+  optional bool online_status_in_header = 23 [(authorgram.options.v1.field) = {
+    keywords: [
+      "online",
+      "last seen",
+      "profile",
+      "seconds"
+    ]
+    icon: "menuIconProfile"
+  }];
+  optional bool online_status_on_senders = 24 [(authorgram.options.v1.field) = {
+    keywords: [
+      "online",
+      "avatar",
+      "group",
+      "sender"
+    ]
+    refresh: REFRESH_MESSAGE_VIEW
+    icon: "menuIconGroups"
+  }];
+  optional bool online_status_self = 25 [(authorgram.options.v1.field) = {
+    keywords: [
+      "online",
+      "invisible",
+      "ghost",
+      "my status"
+    ]
+    icon: "menuIconStealth"
+  }];
+  optional bool online_status_detailed = 26 [(authorgram.options.v1.field) = {
+    keywords: [
+      "online",
+      "last seen",
+      "detailed",
+      "exact time"
+    ]
+    refresh: [
+      REFRESH_DIALOG_LIST,
+      REFRESH_MESSAGE_VIEW
+    ]
+    icon: "menuIconWhenOnline"
+  }];
+  optional bool presets_offered = 20 [(authorgram.options.v1.field) = {hidden: true}];
+}

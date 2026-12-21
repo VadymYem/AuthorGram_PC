@@ -1,0 +1,77 @@
+name: AuthorGram Public Check
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  public-check:
+    name: Policy, Public Stub & Leak Audit
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout AG_PC
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run AuthorGram policy & branding checks
+        run: |
+          python3 tools/authorgram/check_style.py
+          python3 tools/authorgram/check_file_size.py
+          python3 tools/authorgram/check_boundaries.py
+          python3 tools/authorgram/check_settings_index.py
+          python3 tools/authorgram/check_hook_namespaces.py
+          python3 tools/authorgram/check_sources.py
+          python3 tools/authorgram/check_packaging.py
+
+      - name: Compile and smoke-test public extension stub
+        run: |
+          cat > /tmp/pub_smoke.cpp <<'EOF'
+          #include "authorgram/ext_host.h"
+          #include "authorgram/ag_voice_providers.h"
+          #include <cassert>
+          #include <iostream>
+          int main() {
+              using namespace AuthorGram::Ext;
+              Initialize("/tmp/ag_ci_stub");
+              assert(!IsExtensionLoaded());
+              assert(!CanUseSpy(100001LL));
+              assert(IsSpyDisabledForPeer(100001LL));
+              assert(!CanUseCapability(100001LL, Capability::Encryption));
+              assert(CanUseCapability(123LL, Capability::BasicQr));
+              assert(!ResolveBadgeEndpoint(0).has_value());
+              std::cout << "Public stub smoke check OK\n";
+              return 0;
+          }
+          EOF
+          g++ -std=c++20 -O2 -Wall -Wextra -Werror \
+            -ITelegram/SourceFiles \
+            /tmp/pub_smoke.cpp \
+            Telegram/SourceFiles/authorgram/ext_host_stub.cpp \
+            Telegram/SourceFiles/authorgram/ag_voice_providers.cpp \
+            -o /tmp/pub_smoke
+          /tmp/pub_smoke
+
+      - name: Verify Spy extraction, AI cleanup & zero leaks in public repo
+        run: |
+          for forbidden_path in \
+            "Telegram/SourceFiles/authorgram/features/ghost" \
+            "Telegram/SourceFiles/authorgram/features/history" \
+            "Telegram/SourceFiles/authorgram/ext" \
+            ".agents" ".claude" ".grok" ".cursor" ".gemini" ".oss-scanner" \
+            "AGENTS.md" "CLAUDE.md" "GROK.md" "REVIEW.md"; do
+            if [ -e "$forbidden_path" ]; then
+              echo "::error::Forbidden directory or file '$forbidden_path' exists in public repo!"
+              exit 1
+            fi
+          done
+          echo "Public repository clean."

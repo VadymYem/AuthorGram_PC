@@ -1,0 +1,148 @@
+// Generated from {{ page.source }} by tools/authorgram/codegen; do not edit.
+#pragma once
+
+#include "base/basic_types.h"
+#include "lang/lang_keys.h"
+#include "authorgram/schema/gen/{{ page.header }}"
+#include "authorgram/settings/rows.h"
+#include "styles/style_menu_icons.h"
+#include "styles/style_authorgram.h"
+
+#include <array>
+
+namespace AuthorGram::{{ page.namespace }} {
+
+{% if page.rows %}
+inline const auto kToggleRows = std::array<ToggleRow, {{ page.rows | length }}>{ {
+{% for row in page.rows %}
+	{
+		.option = &{{ row.cpp_name }},
+		.title = tr::{{ row.title }},
+		.id = u"{{ row.id }}"_q,
+		.keywords = { {{ row.keywords }} },
+{% if row.disabled_by %}
+		.disabledBy = &{{ row.disabled_by }},
+{% endif %}
+		.icon = &st::{{ row.icon }},
+		.tile = &st::{{ row.tile }},
+		.about = tr::{{ row.about }},
+	},
+{% endfor %}
+} };
+{% endif %}
+{% if page.customs %}
+
+struct CustomRows {
+{% for member in page.customs %}
+	CustomRow {{ member }};
+{% endfor %}
+};
+{% endif %}
+
+inline void AddLayout(
+{% if page.customs %}
+		::Settings::Builder::SectionBuilder &builder,
+		const CustomRows &custom) {
+{% else %}
+		::Settings::Builder::SectionBuilder &builder) {
+{% endif %}
+{% for item in page.layout %}
+{% if item.kind == "section" %}
+	AddSection(builder, {
+		u"{{ item.id }}"_q,
+		tr::{{ item.title }},
+		{ {{ item.keywords }} },
+	});
+{% elif item.kind == "toggle" %}
+	AddToggle(builder, kToggleRows[{{ item.index }}]);
+{% elif item.kind == "number" %}
+	AddNumber(builder, {
+		.option = &{{ item.cpp_name }},
+		.title = tr::{{ item.title }},
+		.id = u"{{ item.id }}"_q,
+		.keywords = { {{ item.keywords }} },
+		.minimum = {{ item.minimum }},
+		.maximum = {{ item.maximum }},
+		.zeroLabel = tr::{{ item.zero_label }},
+{% if item.count_format %}
+		.format = [](int value) {
+			return tr::{{ item.count_format }}(tr::now, lt_count, value);
+		},
+{% elif item.suffix %}
+		.format = [](int value) {
+			return QString::number(value) + u{{ item.suffix | tojson }}_q;
+		},
+{% endif %}
+{% if item.hint %}
+		.hint = tr::{{ item.hint }},
+{% endif %}
+		.icon = &st::{{ item.icon }},
+		.tile = &st::{{ item.tile }},
+		.about = tr::{{ item.about }},
+	});
+{% elif item.kind == "choice" %}
+	AddChoice(builder, {
+		.option = &{{ item.cpp_name }},
+		.title = tr::{{ item.title }},
+		.id = u"{{ item.id }}"_q,
+		.keywords = { {{ item.keywords }} },
+		.values = { {{ item.values | join(", ") }} },
+{% if item.labels %}
+		.labels = { {% for label in item.labels %}tr::{{ label }}{{ ", " if not loop.last }}{% endfor %} },
+{% endif %}
+{% if item.suffix %}
+		.suffix = u{{ item.suffix | tojson }}_q,
+{% endif %}
+		.icon = &st::{{ item.icon }},
+		.tile = &st::{{ item.tile }},
+		.about = tr::{{ item.about }},
+	});
+{% elif item.kind == "text" %}
+	AddText(builder, {
+		.option = &{{ item.cpp_name }},
+		.title = tr::{{ item.title }},
+		.id = u"{{ item.id }}"_q,
+		.keywords = { {{ item.keywords }} },
+		.placeholder = tr::{{ item.placeholder }},
+{% if item.hidden_by %}
+		.hiddenBy = &{{ item.hidden_by }},
+{% endif %}
+		.icon = &st::{{ item.icon }},
+		.tile = &st::{{ item.tile }},
+		.about = tr::{{ item.about }},
+	});
+{% elif item.kind == "custom" %}
+	custom.{{ item.member }}();
+{% elif item.kind == "end" %}
+{% if item.title %}
+	EndSection(builder, tr::{{ item.title }});
+{% else %}
+	EndSection(builder);
+{% endif %}
+{% else %}
+	AddNote(builder, tr::{{ item.title }});
+{% endif %}
+{% endfor %}
+}
+{% if page.subpage %}
+
+inline constexpr auto kSubpageTitle = &tr::{{ page.subpage.title }};
+inline constexpr auto kSubpageAbout = &tr::{{ page.subpage.about }};
+inline const auto kSubpageIcon = &st::{{ page.subpage.icon }};
+inline const auto kSubpageTile = &st::{{ page.subpage.tile }};
+
+inline void AddSubpageButton(
+		::Settings::Builder::SectionBuilder &builder,
+		::Settings::Type section) {
+	AddPageButton(builder, {
+		.title = (*kSubpageTitle)(),
+		.section = section,
+		.icon = kSubpageIcon,
+		.tile = kSubpageTile,
+		.keywords = { {{ page.subpage.keywords }} },
+		.about = *kSubpageAbout,
+	});
+}
+{% endif %}
+
+} // namespace AuthorGram::{{ page.namespace }}
