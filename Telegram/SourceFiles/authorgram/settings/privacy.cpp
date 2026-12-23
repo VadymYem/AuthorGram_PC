@@ -180,7 +180,7 @@ const auto kMeta = BuildHelper({
 	});
 	AddRow(builder, {
 		.id = u"authorgram/privacy/qr-create"_q,
-		.title = rpl::single(u"Create QR code"_q),
+		.title = tr::lng_authorgram_qr_create(),
 		.onClick = [=] {
 			if (controller) {
 				const auto uid = int64_t(controller->session().userId().bare);

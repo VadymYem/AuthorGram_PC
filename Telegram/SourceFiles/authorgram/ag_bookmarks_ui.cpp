@@ -8,15 +8,19 @@
 #include "history/history_item.h"
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
-#include "authorgram/hooks/menu/actions.h"
 #include "settings.h"
+#include "ui/boxes/confirm_box.h"
 #include "ui/layers/generic_box.h"
+#include "ui/painter.h"
+#include "ui/text/text_utilities.h"
 #include "ui/vertical_list.h"
 #include "ui/widgets/buttons.h"
+#include "ui/widgets/fields/input_field.h"
 #include "ui/widgets/labels.h"
 #include "ui/widgets/menu/menu.h"
 #include "ui/widgets/menu/menu_action.h"
 #include "ui/widgets/popup_menu.h"
+#include "ui/wrap/vertical_layout.h"
 #include "window/section_widget.h"
 #include "window/window_session_controller.h"
 
@@ -24,15 +28,18 @@
 #include "styles/style_layers.h"
 #include "styles/style_menu_icons.h"
 #include "styles/style_settings.h"
+#include "styles/style_widgets.h"
 
 #include <QtCore/QDateTime>
 #include <QtCore/QDir>
 #include <QtCore/QFile>
+#include <QtCore/QHash>
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
 
 #include <algorithm>
+#include <memory>
 #include <vector>
 
 namespace AuthorGram::Bookmarks {
@@ -48,17 +55,32 @@ struct BookmarkEntry {
 	QString preview;
 };
 
+struct SessionCache {
+	bool loaded = false;
+	std::vector<BookmarkEntry> entries;
+};
+
+QHash<uint64, SessionCache> &Caches() {
+	static QHash<uint64, SessionCache> map;
+	return map;
+}
+
 [[nodiscard]] QString FilePath(not_null<const Main::Session*> session) {
 	return cWorkingDir() + u"tdata/authorgram/bookmarks_%1.json"_q.arg(
 		QString::number(session->userId().bare));
 }
 
-[[nodiscard]] std::vector<BookmarkEntry> LoadEntries(
+[[nodiscard]] const std::vector<BookmarkEntry> &LoadEntries(
 		not_null<const Main::Session*> session) {
-	auto out = std::vector<BookmarkEntry>();
+	auto &cache = Caches()[session->userId().bare];
+	if (cache.loaded) {
+		return cache.entries;
+	}
+	cache.loaded = true;
+	cache.entries.clear();
 	QFile f(FilePath(session));
 	if (!f.open(QIODevice::ReadOnly)) {
-		return out;
+		return cache.entries;
 	}
 	const auto arr = QJsonDocument::fromJson(f.read(2 * 1024 * 1024)).array();
 	for (const auto &v : arr) {
@@ -68,7 +90,7 @@ struct BookmarkEntry {
 		if (!pid || mid <= 0) {
 			continue;
 		}
-		out.push_back({
+		cache.entries.push_back({
 			.peerId = pid,
 			.msgId = mid,
 			.date = obj.value(u"date"_q).toInteger(),
@@ -76,12 +98,12 @@ struct BookmarkEntry {
 			.preview = obj.value(u"preview"_q).toString(),
 		});
 	}
-	return out;
+	return cache.entries;
 }
 
 void SaveEntries(
 		not_null<const Main::Session*> session,
-		const std::vector<BookmarkEntry> &entries) {
+		std::vector<BookmarkEntry> entries) {
 	QDir().mkpath(cWorkingDir() + u"tdata/authorgram"_q);
 	QJsonArray arr;
 	for (const auto &e : entries) {
@@ -97,6 +119,25 @@ void SaveEntries(
 	if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
 		f.write(QJsonDocument(arr).toJson(QJsonDocument::Compact));
 	}
+	auto &cache = Caches()[session->userId().bare];
+	cache.loaded = true;
+	cache.entries = std::move(entries);
+}
+
+void RemoveOne(
+		not_null<const Main::Session*> session,
+		uint64 peerId,
+		qint64 msgId) {
+	auto list = LoadEntries(session);
+	const auto oldSize = list.size();
+	list.erase(
+		std::remove_if(list.begin(), list.end(), [&](const BookmarkEntry &e) {
+			return e.peerId == peerId && e.msgId == msgId;
+		}),
+		list.end());
+	if (list.size() != oldSize) {
+		SaveEntries(session, std::move(list));
+	}
 }
 
 } // namespace
@@ -108,7 +149,7 @@ bool IsBookmarked(not_null<HistoryItem*> item) {
 	const auto session = &item->history()->session();
 	const auto pid = item->history()->peer->id.value;
 	const auto mid = item->id.bare;
-	const auto list = LoadEntries(session);
+	const auto &list = LoadEntries(session);
 	return std::any_of(list.begin(), list.end(), [&](const BookmarkEntry &e) {
 		return e.peerId == pid && e.msgId == mid;
 	});
@@ -129,7 +170,7 @@ void Toggle(
 	});
 	if (it != list.end()) {
 		list.erase(it);
-		SaveEntries(session, list);
+		SaveEntries(session, std::move(list));
 		controller->showToast(tr::lng_authorgram_bookmark_removed(tr::now));
 		return;
 	}
@@ -149,7 +190,7 @@ void Toggle(
 	if (int(list.size()) > kMaxBookmarks) {
 		list.resize(kMaxBookmarks);
 	}
-	SaveEntries(session, list);
+	SaveEntries(session, std::move(list));
 	controller->showToast(tr::lng_authorgram_bookmark_added(tr::now));
 }
 
@@ -186,53 +227,150 @@ void ShowBookmarksBox(
 		return;
 	}
 	const auto session = &controller->session();
-	const auto entries = LoadEntries(session);
 	const auto filterPid = filterPeer ? filterPeer->id.value : uint64(0);
 	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
+		box->setWidth(st::boxWideWidth);
 		box->setTitle(tr::lng_authorgram_bookmarks_title());
-		auto shown = 0;
-		for (const auto &entry : entries) {
-			if (filterPid && entry.peerId != filterPid) {
-				continue;
+		const auto searchField = box->addRow(object_ptr<Ui::InputField>(
+			box,
+			st::defaultInputField,
+			tr::lng_dlg_filter()));
+		Ui::AddSkip(box->verticalLayout(), 6);
+		const auto listWrap = box->addRow(object_ptr<Ui::VerticalLayout>(box));
+
+		const auto rebuildRef = std::make_shared<Fn<void()>>();
+		*rebuildRef = [=] {
+			while (listWrap->count() > 0) {
+				delete listWrap->widgetAt(0);
 			}
-			++shown;
-			const auto pid = entry.peerId;
-			const auto mid = MsgId(entry.msgId);
-			auto previewText = entry.preview;
-			if (AuthorGram::CryptoUi::IsEncryptedPayloadText(previewText)) {
-				if (const auto msg = session->data().message(
-						PeerId(PeerIdHelper(pid)),
-						mid)) {
-					previewText = AuthorGram::CryptoUi::DecryptPreviewText(
-						msg,
-						TextWithEntities{ previewText }).text;
+			const auto &entries = LoadEntries(session);
+			const auto query = searchField->getLastText().trimmed().toLower();
+			auto shown = 0;
+			for (const auto &entry : entries) {
+				if (filterPid && entry.peerId != filterPid) {
+					continue;
 				}
+				auto previewText = entry.preview;
+				if (AuthorGram::CryptoUi::IsEncryptedPayloadText(previewText)) {
+					if (const auto msg = session->data().message(
+							PeerId(PeerIdHelper(entry.peerId)),
+							MsgId(entry.msgId))) {
+						previewText = AuthorGram::CryptoUi::DecryptPreviewText(
+							msg,
+							TextWithEntities{ previewText }).text;
+					}
+				}
+				if (!query.isEmpty()
+					&& !entry.peerTitle.toLower().contains(query)
+					&& !previewText.toLower().contains(query)) {
+					continue;
+				}
+				++shown;
+				const auto pid = entry.peerId;
+				const auto mid = MsgId(entry.msgId);
+				const auto stamp = QDateTime::fromSecsSinceEpoch(entry.date)
+					.toString(u"dd MMM yyyy, HH:mm"_q);
+
+				const auto card = listWrap->add(
+					object_ptr<Ui::RpWidget>(listWrap),
+					QMargins(0, 0, 0, 8));
+				card->paintRequest() | rpl::on_next([=] {
+					auto p = Painter(card);
+					auto hq = PainterHighQualityEnabler(p);
+					const auto r = card->rect().marginsRemoved(QMargins(1, 1, 1, 1));
+					p.setPen(QPen(st::shadowFg->c, st::lineWidth));
+					p.setBrush(st::windowBgOver);
+					p.drawRoundedRect(r, 10, 10);
+				}, card->lifetime());
+
+				const auto titleLabel = Ui::CreateChild<Ui::FlatLabel>(
+					card,
+					rpl::single(Ui::Text::Bold(entry.peerTitle).append(
+						u" · %1"_q.arg(stamp))),
+					st::boxLabel);
+				const auto bodyLabel = Ui::CreateChild<Ui::FlatLabel>(
+					card,
+					rpl::single(previewText),
+					st::boxDividerLabel);
+				const auto openBtn = Ui::CreateChild<Ui::LinkButton>(
+					card,
+					tr::lng_authorgram_feed_open_post(tr::now));
+				const auto removeBtn = Ui::CreateChild<Ui::LinkButton>(
+					card,
+					tr::lng_authorgram_bookmarks_delete(tr::now));
+				openBtn->setClickedCallback([=] {
+					const auto peer = session->data().peer(PeerId(PeerIdHelper(pid)));
+					box->closeBox();
+					controller->showPeerHistory(
+						peer,
+						Window::SectionShow::Way::Forward,
+						mid);
+				});
+				removeBtn->setClickedCallback([=] {
+					RemoveOne(session, pid, mid.bare);
+					controller->showToast(tr::lng_authorgram_bookmark_removed(tr::now));
+					if (*rebuildRef) {
+						(*rebuildRef)();
+					}
+				});
+				card->widthValue() | rpl::on_next([=](int w) {
+					if (w <= 0) {
+						return;
+					}
+					constexpr auto kPad = 10;
+					const auto avail = std::max(100, w - kPad * 2);
+					titleLabel->resizeToWidth(avail);
+					bodyLabel->resizeToWidth(avail);
+					titleLabel->moveToLeft(kPad, kPad, w);
+					bodyLabel->moveToLeft(kPad, kPad + titleLabel->height() + 4, w);
+					const auto actY = kPad + titleLabel->height() + 4 + bodyLabel->height() + 6;
+					openBtn->moveToLeft(kPad, actY, w);
+					removeBtn->moveToRight(kPad, actY, w);
+					card->resize(w, actY + std::max(openBtn->height(), removeBtn->height()) + kPad);
+				}, card->lifetime());
+				card->show();
 			}
-			const auto stamp = QDateTime::fromSecsSinceEpoch(entry.date)
-				.toString(u"dd MMM yyyy, HH:mm"_q);
-			const auto label = u"%1 · %2\n%3"_q.arg(
-				entry.peerTitle,
-				stamp,
-				previewText);
-			const auto btn = box->addRow(object_ptr<Ui::SettingsButton>(
-				box,
-				rpl::single(label),
-				st::settingsButtonNoIcon));
-			btn->setClickedCallback([=] {
-				const auto peer = session->data().peer(PeerId(PeerIdHelper(pid)));
-				box->closeBox();
-				controller->showPeerHistory(
-					peer,
-					Window::SectionShow::Way::Forward,
-					mid);
-			});
-		}
-		if (shown == 0) {
-			box->addRow(object_ptr<Ui::FlatLabel>(
-				box,
-				tr::lng_authorgram_bookmarks_empty(),
-				st::boxLabel));
-		}
+			if (shown == 0) {
+				listWrap->add(object_ptr<Ui::FlatLabel>(
+					listWrap,
+					tr::lng_authorgram_bookmarks_empty(),
+					st::boxLabel));
+			}
+			listWrap->resizeToWidth(listWrap->width());
+		};
+
+		(*rebuildRef)();
+		searchField->changes() | rpl::on_next([=] {
+			if (*rebuildRef) {
+				(*rebuildRef)();
+			}
+		}, searchField->lifetime());
+
+		box->addLeftButton(tr::lng_authorgram_bookmarks_clear_all(), [=] {
+			if (LoadEntries(session).empty()) {
+				return;
+			}
+			controller->show(Ui::MakeConfirmBox({
+				.text = tr::lng_authorgram_bookmarks_clear_confirm(),
+				.confirmed = [=](Fn<void()> &&close) {
+					close();
+					auto remaining = std::vector<BookmarkEntry>();
+					if (filterPid) {
+						for (const auto &e : LoadEntries(session)) {
+							if (e.peerId != filterPid) {
+								remaining.push_back(e);
+							}
+						}
+					}
+					SaveEntries(session, std::move(remaining));
+					if (*rebuildRef) {
+						(*rebuildRef)();
+					}
+				},
+				.confirmText = tr::lng_authorgram_bookmarks_clear_all(),
+				.confirmStyle = &st::attentionBoxButton,
+			}));
+		});
 		box->addButton(tr::lng_close(), [=] { box->closeBox(); });
 	}));
 }

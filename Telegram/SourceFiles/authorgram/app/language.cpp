@@ -163,10 +163,10 @@ const Translations &Selected(const Lang::Instance &instance) {
 
 QString LocalizedValue(const Lang::Instance &instance, ushort key) {
 	const auto current = instance.getValue(key);
-	if (!Simplified().contains(key)) {
+	const auto &translations = Selected(instance);
+	if (translations.empty()) {
 		return current;
 	}
-	const auto &translations = Selected(instance);
 	const auto found = translations.find(key);
 	if (found == translations.end()
 		|| !instance.getNonDefaultValue(found->second.name).isEmpty()) {

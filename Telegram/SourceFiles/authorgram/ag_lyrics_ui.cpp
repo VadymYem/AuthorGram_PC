@@ -1,5 +1,6 @@
 #include "authorgram/ag_lyrics_ui.h"
 
+#include "authorgram/adapters/qtnetwork/manager.h"
 #include "base/weak_ptr.h"
 #include "data/data_document.h"
 #include "data/data_document_media.h"
@@ -27,14 +28,6 @@
 #include <QtNetwork/QNetworkRequest>
 
 namespace AuthorGram::Lyrics {
-namespace {
-
-[[nodiscard]] QNetworkAccessManager &Manager() {
-	static QNetworkAccessManager mgr;
-	return mgr;
-}
-
-} // namespace
 
 void InsertMessageAction(
 		Ui::PopupMenu *menu,
@@ -93,12 +86,19 @@ void ShowLyricsForItem(
 	req.setRawHeader("User-Agent", "AuthorGramDesktop/1.0");
 	controller->showToast(tr::lng_authorgram_lyrics_loading(tr::now));
 	const auto weak = base::make_weak(controller);
-	const auto reply = Manager().get(req);
+	const auto reply = AuthorGram::Adapters::SharedNetwork().get(req);
 	QObject::connect(reply, &QNetworkReply::finished, reply, [=] {
+		const auto status = reply->attribute(
+			QNetworkRequest::HttpStatusCodeAttribute).toInt();
+		const auto netErr = reply->error();
 		const auto data = reply->read(1024 * 1024);
 		reply->deleteLater();
 		const auto ctrl = weak.get();
 		if (!ctrl) {
+			return;
+		}
+		if (netErr != QNetworkReply::NoError || status < 200 || status >= 300) {
+			ctrl->showToast(tr::lng_authorgram_lyrics_empty(tr::now));
 			return;
 		}
 		const auto arr = QJsonDocument::fromJson(data).array();

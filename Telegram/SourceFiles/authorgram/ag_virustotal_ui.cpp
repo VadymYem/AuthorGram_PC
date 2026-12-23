@@ -1,5 +1,6 @@
 #include "authorgram/ag_virustotal_ui.h"
 
+#include "authorgram/adapters/qtnetwork/manager.h"
 #include "authorgram/ag_support_ui.h"
 #include "authorgram/ext_host.h"
 #include "base/weak_ptr.h"
@@ -30,6 +31,8 @@
 #include <QtNetwork/QNetworkReply>
 #include <QtNetwork/QNetworkRequest>
 
+#include <crl/crl_async.h>
+#include <crl/crl_on_main.h>
 #include <rpl/event_stream.h>
 
 namespace AuthorGram::VirusTotal {
@@ -57,9 +60,95 @@ void WriteKey(const QString &key) {
 	}
 }
 
-[[nodiscard]] QNetworkAccessManager &Manager() {
-	static QNetworkAccessManager mgr;
-	return mgr;
+void ShowVtError(
+		not_null<Window::SessionController*> ctrl,
+		int status,
+		const QString &errorString) {
+	auto text = (status > 0)
+		? tr::lng_authorgram_service_http_error(
+			tr::now,
+			lt_code,
+			QString::number(status))
+		: (errorString.isEmpty()
+			? tr::lng_authorgram_service_response_error(tr::now)
+			: errorString);
+	ctrl->showToast(text);
+}
+
+void StartLookup(
+		base::weak_ptr<Window::SessionController> weak,
+		const QString &key,
+		const QString &hashHex) {
+	const auto ctrl = weak.get();
+	if (!ctrl) {
+		return;
+	}
+	QNetworkRequest req(QUrl(u"https://www.virustotal.com/api/v3/files/"_q + hashHex));
+	req.setTransferTimeout(kVtTimeoutMs);
+	req.setRawHeader("x-apikey", key.toUtf8());
+	const auto reply = AuthorGram::Adapters::SharedNetwork().get(req);
+	QObject::connect(reply, &QNetworkReply::finished, reply, [=] {
+		const auto status = reply->attribute(
+			QNetworkRequest::HttpStatusCodeAttribute).toInt();
+		const auto body = reply->read(1024 * 1024);
+		const auto netErr = reply->error();
+		const auto errString = reply->errorString();
+		reply->deleteLater();
+		const auto ctrl = weak.get();
+		if (!ctrl) {
+			return;
+		}
+		if (status == 404) {
+			ctrl->show(Box([=](not_null<Ui::GenericBox*> box) {
+				box->setTitle(tr::lng_authorgram_vt_title());
+				box->addRow(object_ptr<Ui::FlatLabel>(
+					box,
+					rpl::single(tr::lng_authorgram_vt_not_found(tr::now, lt_value, hashHex)),
+					st::boxLabel));
+				box->addButton(tr::lng_close(), [=] { box->closeBox(); });
+			}));
+			return;
+		}
+		if (netErr != QNetworkReply::NoError || status < 200 || status >= 300) {
+			ShowVtError(ctrl, status, errString);
+			return;
+		}
+		const auto parsed = QJsonDocument::fromJson(body);
+		if (!parsed.isObject()) {
+			ShowVtError(ctrl, status, tr::lng_authorgram_service_response_error(tr::now));
+			return;
+		}
+		const auto stats = parsed.object().value(u"data"_q).toObject()
+			.value(u"attributes"_q).toObject()
+			.value(u"last_analysis_stats"_q).toObject();
+		if (stats.isEmpty()) {
+			ShowVtError(ctrl, status, tr::lng_authorgram_service_response_error(tr::now));
+			return;
+		}
+		const auto malicious = stats.value(u"malicious"_q).toInt();
+		const auto suspicious = stats.value(u"suspicious"_q).toInt();
+		const auto harmless = stats.value(u"harmless"_q).toInt();
+		const auto undetected = stats.value(u"undetected"_q).toInt();
+		const auto reportUrl = u"https://www.virustotal.com/gui/file/"_q + hashHex;
+		const auto summary = tr::lng_authorgram_vt_result(
+			tr::now,
+			lt_amount, QString::number(malicious),
+			lt_total, QString::number(suspicious),
+			lt_value, QString::number(harmless + undetected),
+			lt_text, hashHex);
+		ctrl->show(Box([=](not_null<Ui::GenericBox*> box) {
+			box->setTitle(tr::lng_authorgram_vt_title());
+			const auto label = box->addRow(object_ptr<Ui::FlatLabel>(
+				box,
+				rpl::single(summary),
+				st::boxLabel));
+			label->setSelectable(true);
+			box->addButton(tr::lng_authorgram_vt_open_report(), [=] {
+				File::OpenUrl(reportUrl);
+			});
+			box->addButton(tr::lng_close(), [=] { box->closeBox(); });
+		}));
+	});
 }
 
 } // namespace
@@ -132,70 +221,28 @@ void CheckDocument(
 		}
 		return;
 	}
-	QFile file(path);
-	if (!file.open(QIODevice::ReadOnly)) {
-		controller->showToast(tr::lng_authorgram_config_read_error(tr::now));
-		return;
-	}
-	QCryptographicHash sha(QCryptographicHash::Sha256);
-	if (!sha.addData(&file)) {
-		controller->showToast(tr::lng_authorgram_config_read_error(tr::now));
-		return;
-	}
-	const auto hashHex = QString::fromLatin1(sha.result().toHex());
 	controller->showToast(tr::lng_authorgram_vt_checking(tr::now));
-	QNetworkRequest req(QUrl(u"https://www.virustotal.com/api/v3/files/"_q + hashHex));
-	req.setTransferTimeout(kVtTimeoutMs);
-	req.setRawHeader("x-apikey", key.toUtf8());
 	const auto weak = base::make_weak(controller);
-	const auto reply = Manager().get(req);
-	QObject::connect(reply, &QNetworkReply::finished, reply, [=] {
-		const auto status = reply->attribute(
-			QNetworkRequest::HttpStatusCodeAttribute).toInt();
-		const auto body = reply->read(1024 * 1024);
-		reply->deleteLater();
-		const auto ctrl = weak.get();
-		if (!ctrl) {
-			return;
+	crl::async([path, key, weak] {
+		QFile file(path);
+		QString hashHex;
+		if (file.open(QIODevice::ReadOnly)) {
+			QCryptographicHash sha(QCryptographicHash::Sha256);
+			if (sha.addData(&file)) {
+				hashHex = QString::fromLatin1(sha.result().toHex());
+			}
 		}
-		if (status == 404) {
-			ctrl->show(Box([=](not_null<Ui::GenericBox*> box) {
-				box->setTitle(tr::lng_authorgram_vt_title());
-				box->addRow(object_ptr<Ui::FlatLabel>(
-					box,
-					rpl::single(tr::lng_authorgram_vt_not_found(tr::now, lt_value, hashHex)),
-					st::boxLabel));
-				box->addButton(tr::lng_close(), [=] { box->closeBox(); });
-			}));
-			return;
-		}
-		const auto root = QJsonDocument::fromJson(body).object();
-		const auto stats = root.value(u"data"_q).toObject()
-			.value(u"attributes"_q).toObject()
-			.value(u"last_analysis_stats"_q).toObject();
-		const auto malicious = stats.value(u"malicious"_q).toInt();
-		const auto suspicious = stats.value(u"suspicious"_q).toInt();
-		const auto harmless = stats.value(u"harmless"_q).toInt();
-		const auto undetected = stats.value(u"undetected"_q).toInt();
-		const auto reportUrl = u"https://www.virustotal.com/gui/file/"_q + hashHex;
-		const auto summary = tr::lng_authorgram_vt_result(
-			tr::now,
-			lt_amount, QString::number(malicious),
-			lt_total, QString::number(suspicious),
-			lt_value, QString::number(harmless + undetected),
-			lt_text, hashHex);
-		ctrl->show(Box([=](not_null<Ui::GenericBox*> box) {
-			box->setTitle(tr::lng_authorgram_vt_title());
-			const auto label = box->addRow(object_ptr<Ui::FlatLabel>(
-				box,
-				rpl::single(summary),
-				st::boxLabel));
-			label->setSelectable(true);
-			box->addButton(tr::lng_authorgram_vt_open_report(), [=] {
-				File::OpenUrl(reportUrl);
-			});
-			box->addButton(tr::lng_close(), [=] { box->closeBox(); });
-		}));
+		crl::on_main([weak, key, hashHex] {
+			const auto ctrl = weak.get();
+			if (!ctrl) {
+				return;
+			}
+			if (hashHex.isEmpty()) {
+				ctrl->showToast(tr::lng_authorgram_config_read_error(tr::now));
+				return;
+			}
+			StartLookup(weak, key, hashHex);
+		});
 	});
 }
 

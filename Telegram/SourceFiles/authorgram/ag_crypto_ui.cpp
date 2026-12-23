@@ -53,6 +53,7 @@
 #include <QtCore/QDir>
 #include <QtCore/QFile>
 #include <QtCore/QFileInfo>
+#include <QtCore/QHash>
 #include <QtCore/QMimeDatabase>
 #include <QtCore/QPointer>
 #include <QtCore/QSet>
@@ -501,12 +502,28 @@ void PaintTopBarEncryptionLock(
 		int x,
 		int y,
 		int logicalSize) {
-	static const QByteArray kLockSvg = QByteArrayLiteral(
-		"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 16 16\">"
-		"<path fill=\"#4CAF50\" d=\"M12 7h-1V5a3 3 0 0 0-6 0v2H4a1.5 1.5 0 0 0-1.5 1.5v5A1.5 1.5 0 0 0 4 15h8a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 12 7ZM6.5 5a1.5 1.5 0 0 1 3 0v2h-3V5Zm2.25 6.38V12.5a.75.75 0 0 1-1.5 0v-1.12a1.25 1.25 0 1 1 1.5 0Z\"/>"
-		"</svg>");
-	QSvgRenderer svg(kLockSvg);
-	svg.render(&p, QRectF(x, y, logicalSize, logicalSize));
+	const auto size = std::max(10, logicalSize);
+	const auto dpr = std::max(1.0, qreal(style::DevicePixelRatio()));
+	const auto key = (uint64_t(size) << 16) | uint64_t(qCeil(dpr * 100.0));
+	static QHash<uint64_t, QImage> cache;
+	auto it = cache.constFind(key);
+	if (it == cache.cend()) {
+		static const QByteArray kLockSvg = QByteArrayLiteral(
+			"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 16 16\">"
+			"<path fill=\"#4CAF50\" d=\"M12 7h-1V5a3 3 0 0 0-6 0v2H4a1.5 1.5 0 0 0-1.5 1.5v5A1.5 1.5 0 0 0 4 15h8a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 12 7ZM6.5 5a1.5 1.5 0 0 1 3 0v2h-3V5Zm2.25 6.38V12.5a.75.75 0 0 1-1.5 0v-1.12a1.25 1.25 0 1 1 1.5 0Z\"/>"
+			"</svg>");
+		const auto px = qCeil(size * dpr);
+		QImage img(px, px, QImage::Format_ARGB32_Premultiplied);
+		img.fill(Qt::transparent);
+		QSvgRenderer svg(kLockSvg);
+		QPainter qp(&img);
+		qp.setRenderHint(QPainter::Antialiasing, true);
+		svg.render(&qp, QRectF(0, 0, px, px));
+		qp.end();
+		img.setDevicePixelRatio(dpr);
+		it = cache.insert(key, img);
+	}
+	p.drawImage(QPoint(x, y), *it);
 }
 
 namespace details {
