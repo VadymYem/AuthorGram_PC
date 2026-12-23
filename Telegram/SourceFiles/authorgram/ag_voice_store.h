@@ -4,10 +4,15 @@
 #include "authorgram/ext_host.h"
 #include "base/basic_types.h"
 
+#include <rpl/producer.h>
+
 #include <QtCore/QByteArray>
+#include <QtCore/QPointer>
 #include <QtCore/QString>
 
 #include <optional>
+
+class QNetworkReply;
 
 namespace Window {
 class SessionController;
@@ -19,8 +24,10 @@ namespace AuthorGram::VoiceStore {
 void Save(const AuthorGram::Voice::VoiceConfig &cfg);
 void ApplyFromImport(const AuthorGram::Ext::ImportedSettings &imported);
 [[nodiscard]] bool HasConfiguredProvider();
+[[nodiscard]] QString ActiveProviderLabel();
+[[nodiscard]] rpl::producer<> Changes();
 
-void TranscribeAudio(
+QPointer<QNetworkReply> TranscribeAudio(
 	const QByteArray &bytes,
 	const QString &mimeType,
 	Fn<void(std::optional<QString> text, QString error)> done);

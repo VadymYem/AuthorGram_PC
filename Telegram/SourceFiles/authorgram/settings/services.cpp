@@ -147,6 +147,9 @@ QString TranscriptionSelectionName(
 	}
 	const auto &id = config->transcription;
 	if (id.isEmpty() || id == u"telegram"_q) {
+		if (AuthorGram::VoiceStore::HasConfiguredProvider()) {
+			return AuthorGram::VoiceStore::ActiveProviderLabel();
+		}
 		return u"Telegram"_q;
 	}
 	const auto service = FindService(*config, id);
@@ -186,10 +189,13 @@ const auto kMeta = BuildHelper({
 			AddRow(builder, {
 				.id = u"authorgram/services/transcription"_q,
 				.title = tr::lng_authorgram_service_transcription(),
-				.label = ForDevice().Value(kServicesConfig)
-					| rpl::map([](const QByteArray &) {
-						return TranscriptionSelectionName(Services());
-					}),
+				.label = rpl::single(rpl::empty_value{}) | rpl::then(
+					rpl::merge(
+						ForDevice().Value(kServicesConfig) | rpl::to_empty,
+						AuthorGram::VoiceStore::Changes())
+				) | rpl::map([](rpl::empty_value) {
+					return TranscriptionSelectionName(Services());
+				}),
 				.onClick = [=] { controller->show(Box(TranscriptionSourceBox)); },
 				.keywords = { u"transcription"_q, u"voice"_q },
 				.visual = {
@@ -200,6 +206,11 @@ const auto kMeta = BuildHelper({
 			AddRow(builder, {
 				.id = u"authorgram/services/ag-voice"_q,
 				.title = tr::lng_authorgram_voice_config_title(),
+				.label = rpl::single(rpl::empty_value{}) | rpl::then(
+					AuthorGram::VoiceStore::Changes()
+				) | rpl::map([](rpl::empty_value) {
+					return AuthorGram::VoiceStore::ActiveProviderLabel();
+				}),
 				.onClick = [=] {
 					if (controller) {
 						AuthorGram::VoiceStore::ShowVoiceConfigBox(controller);

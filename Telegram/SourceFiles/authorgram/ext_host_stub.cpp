@@ -287,7 +287,7 @@ ImportResult ImportBackupBytes(int64_t, const std::vector<uint8_t> &bytes) {
     auto &st = res.settings;
 
     if (const auto tp = ExtractJsonInt(json, "TranscribeProvider")) {
-        if (*tp >= 0 && *tp <= 4) { st.transcribeProvider = *tp; ++res.imported; }
+        if (*tp >= 0 && *tp <= 5) { st.transcribeProvider = *tp; ++res.imported; }
     }
     if (const auto v = ExtractJsonString(json, "TranscribeProviderCfAccountID")) { st.cfAccountId = *v; ++res.imported; }
     if (const auto v = ExtractJsonString(json, "TranscribeProviderCfApiToken")) { st.cfApiToken = *v; ++res.imported; }
