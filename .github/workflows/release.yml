@@ -500,7 +500,7 @@ jobs:
     name: macOS Dependencies (Stage 1/2)
     needs: verify
     if: ${{ !inputs.platform || inputs.platform == 'all' || inputs.platform == 'macos' }}
-    runs-on: macos-26
+    runs-on: macos-26-intel
     steps:
       - name: Checkout source with submodules
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -516,7 +516,7 @@ jobs:
           path: |
             Libraries
             ThirdParty
-          key: macos-26-deps-v1-${{ hashFiles('AG_PC/Telegram/build/prepare/**') }}
+          key: macos-26-intel-deps-v1-${{ hashFiles('AG_PC/Telegram/build/prepare/**') }}
 
       - name: Build macOS toolchain and dependencies
         if: steps.macos-deps-cache.outputs.cache-hit != 'true'
@@ -537,13 +537,13 @@ jobs:
           path: |
             Libraries
             ThirdParty
-          key: macos-26-deps-v1-${{ hashFiles('AG_PC/Telegram/build/prepare/**') }}
+          key: macos-26-intel-deps-v1-${{ hashFiles('AG_PC/Telegram/build/prepare/**') }}
 
   macos:
     name: macOS Universal (Stage 2/2)
     needs: [verify, macos-deps]
     if: ${{ !inputs.platform || inputs.platform == 'all' || inputs.platform == 'macos' }}
-    runs-on: macos-26
+    runs-on: macos-26-intel
     steps:
       - name: Checkout source with submodules
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -558,7 +558,7 @@ jobs:
           path: |
             Libraries
             ThirdParty
-          key: macos-26-deps-v1-${{ hashFiles('AG_PC/Telegram/build/prepare/**') }}
+          key: macos-26-intel-deps-v1-${{ hashFiles('AG_PC/Telegram/build/prepare/**') }}
           fail-on-cache-miss: true
 
       - name: Prepare optional extension
