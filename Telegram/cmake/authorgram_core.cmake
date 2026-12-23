@@ -142,6 +142,7 @@ set(authorgram_sources
     authorgram/media/force_preview.cpp
     authorgram/media/sticker_rounding.cpp
     authorgram/media/cache.cpp
+    authorgram/media/media_convert.cpp
     authorgram/media/downloads.cpp
     authorgram/media/download_queue.cpp
     authorgram/media/queue_menu.cpp

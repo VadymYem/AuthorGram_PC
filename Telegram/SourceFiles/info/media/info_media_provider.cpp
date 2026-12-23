@@ -135,6 +135,7 @@ bool Provider::sectionHasFloatingHeader() {
 	case Type::Video:
 	case Type::PhotoVideo:
 	case Type::RoundFile:
+	case Type::VoiceFile:
 	case Type::RoundVoiceFile:
 	case Type::MusicFile:
 		return false;
@@ -152,6 +153,7 @@ QString Provider::sectionTitle(not_null<const BaseLayout*> item) {
 	case Type::Video:
 	case Type::PhotoVideo:
 	case Type::RoundFile:
+	case Type::VoiceFile:
 	case Type::RoundVoiceFile:
 	case Type::File:
 		return langMonthFull(item->dateTime().date());
@@ -177,6 +179,7 @@ bool Provider::sectionItemBelongsHere(
 	case Type::Video:
 	case Type::PhotoVideo:
 	case Type::RoundFile:
+	case Type::VoiceFile:
 	case Type::RoundVoiceFile:
 	case Type::File:
 		return date.year() == sectionDate.year()
@@ -569,6 +572,8 @@ std::unique_ptr<BaseLayout> CreateLayout(
 		}
 		return nullptr;
 	case Type::RoundVoiceFile:
+	case Type::VoiceFile:
+	case Type::RoundFile:
 		if (const auto file = getFile()) {
 			return std::make_unique<Voice>(
 				delegate,
@@ -580,8 +585,6 @@ std::unique_ptr<BaseLayout> CreateLayout(
 		return nullptr;
 	case Type::Link:
 		return std::make_unique<Link>(delegate, item, item->media());
-	case Type::RoundFile:
-		return nullptr;
 	}
 	Unexpected("Type in ListWidget::createLayout()");
 }

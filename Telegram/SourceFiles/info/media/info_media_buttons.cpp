@@ -54,6 +54,8 @@ namespace {
 		|| (type == Type::MusicFile)
 		|| (type == Type::Link)
 		|| (type == Type::RoundVoiceFile)
+		|| (type == Type::VoiceFile)
+		|| (type == Type::RoundFile)
 		|| (type == Type::GIF)
 		|| (type == Type::Poll);
 }
@@ -112,7 +114,9 @@ tr::phrase<lngtag_count> MediaTextPhrase(Type type) {
 	case Type::File: return tr::lng_profile_files;
 	case Type::MusicFile: return tr::lng_profile_songs;
 	case Type::Link: return tr::lng_profile_shared_links;
-	case Type::RoundVoiceFile: return tr::lng_profile_audios;
+	case Type::RoundVoiceFile:
+	case Type::VoiceFile: return tr::lng_profile_audios;
+	case Type::RoundFile: return tr::lng_authorgram_profile_rounds;
 	case Type::Poll: return tr::lng_profile_polls;
 	}
 	Unexpected("Type in MediaTextPhrase()");

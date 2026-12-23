@@ -44,7 +44,9 @@ void EmptyWidget::setType(Type type) {
 		case Type::MusicFile: return &st::infoEmptyAudio;
 		case Type::File: return &st::infoEmptyFile;
 		case Type::Link: return &st::infoEmptyLink;
-		case Type::RoundVoiceFile: return &st::infoEmptyVoice;
+		case Type::RoundVoiceFile:
+		case Type::VoiceFile:
+		case Type::RoundFile: return &st::infoEmptyVoice;
 		}
 		Unexpected("Bad type in EmptyWidget::setType()");
 	}();
@@ -74,9 +76,12 @@ void EmptyWidget::setSearchQuery(const QString &query) {
 				? tr::lng_media_link_empty(tr::now)
 				: tr::lng_media_link_empty_search(tr::now);
 		case Type::RoundVoiceFile:
+		case Type::VoiceFile:
 			return query.isEmpty()
 				? tr::lng_media_audio_empty(tr::now)
 				: tr::lng_media_audio_empty_search(tr::now);
+		case Type::RoundFile:
+			return tr::lng_authorgram_media_round_empty(tr::now);
 		}
 		Unexpected("Bad type in EmptyWidget::setSearchQuery()");
 	}());

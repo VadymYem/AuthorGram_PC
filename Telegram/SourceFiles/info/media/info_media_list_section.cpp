@@ -429,8 +429,7 @@ void ListSection::resizeToWidth(int newWidth) {
 	switch (_type) {
 	case Type::Photo:
 	case Type::Video:
-	case Type::PhotoVideo:
-	case Type::RoundFile: {
+	case Type::PhotoVideo: {
 		const auto skip = st::infoMediaSkip;
 		_itemsLeft = st::infoMediaLeft;
 		_itemsTop = st::infoMediaSkip;
@@ -453,6 +452,8 @@ void ListSection::resizeToWidth(int newWidth) {
 	} break;
 
 	case Type::RoundVoiceFile:
+	case Type::VoiceFile:
+	case Type::RoundFile:
 	case Type::MusicFile:
 		resizeOneColumn(0, newWidth);
 		break;
@@ -473,8 +474,7 @@ int ListSection::recountHeight() {
 	switch (_type) {
 	case Type::Photo:
 	case Type::Video:
-	case Type::PhotoVideo:
-	case Type::RoundFile: {
+	case Type::PhotoVideo: {
 		const auto itemHeight = _itemHeight + st::infoMediaSkip;
 		auto index = 0;
 		result += _itemsTop;
@@ -498,6 +498,8 @@ int ListSection::recountHeight() {
 	} break;
 
 	case Type::RoundVoiceFile:
+	case Type::VoiceFile:
+	case Type::RoundFile:
 	case Type::File:
 	case Type::MusicFile:
 	case Type::Link:

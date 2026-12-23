@@ -7,6 +7,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "boxes/send_files_box.h"
 #include "authorgram/hooks/gen/compose.h"
+#include "authorgram/hooks/media/media_convert.h"
 
 #include "base/call_delayed.h"
 #include "base/event_filter.h"
@@ -1527,6 +1528,9 @@ void SendFilesBox::addMenuButton() {
 void SendFilesBox::initSendWay() {
 	_sendWay = [&] {
 		auto result = Core::App().settings().sendFilesWay();
+		if (AuthorGram::Hooks::AlwaysSendHdPhotos()) {
+			result.setSendLargePhotos(true);
+		}
 		result.setHasCompressedStickers(_list.hasSticker());
 		if ((_limits & SendFilesAllow::OnlyOne)
 			&& (_list.files.size() > 1)) {
@@ -1918,6 +1922,53 @@ void SendFilesBox::pushBlock(int from, int till) {
 				toggle,
 				&st::menuIconSoundOn,
 				wasVoice);
+		}
+		const auto canConvertRound = !file.path.isEmpty()
+			&& (file.type == Ui::PreparedFile::Type::Video)
+			&& !Data::RestrictionError(
+				_toPeer,
+				Restriction::SendVideoMessages);
+		if (canConvertRound) {
+			const auto path = file.path;
+			const auto show = _show;
+			const auto peer = _toPeer;
+			const auto replyTo = _replyTo;
+			state->menu->addAction(
+				tr::lng_authorgram_send_as_round(tr::now),
+				[=] {
+					AuthorGram::Hooks::SendAsRoundVideo(
+						show,
+						peer,
+						path,
+						Api::SendOptions(),
+						replyTo);
+					closeBox();
+				},
+				&st::menuIconVideoChat);
+		}
+		const auto canConvertVoice = !file.path.isEmpty()
+			&& !file.canSendAsVoice()
+			&& canEnableVoice
+			&& ((file.type == Ui::PreparedFile::Type::Music)
+				|| (file.type == Ui::PreparedFile::Type::Video)
+				|| AuthorGram::Hooks::IsConvertibleAudioOrVideoPath(file.path));
+		if (canConvertVoice) {
+			const auto path = file.path;
+			const auto show = _show;
+			const auto peer = _toPeer;
+			const auto replyTo = _replyTo;
+			state->menu->addAction(
+				tr::lng_authorgram_send_as_voice(tr::now),
+				[=] {
+					AuthorGram::Hooks::SendAsVoiceMessage(
+						show,
+						peer,
+						path,
+						Api::SendOptions(),
+						replyTo);
+					closeBox();
+				},
+				&st::menuIconSoundOn);
 		}
 		const auto compressed = _sendWay.current().sendImagesAsPhotos();
 		const auto canOpenPhotoEditor = compressed

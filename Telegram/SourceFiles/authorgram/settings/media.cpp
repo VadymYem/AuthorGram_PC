@@ -1,4 +1,5 @@
 #include "authorgram/settings/media.h"
+#include "authorgram/hooks/media/media_convert.h"
 
 #include "authorgram/ext_host.h"
 #include "authorgram/media/options.h"
@@ -203,6 +204,20 @@ const auto kMeta = BuildHelper({
 			.about = tr::lng_authorgram_catalog_title_about,
 		},
 	});
+	if (const auto btn = AddRow(builder, {
+			.id = u"authorgram/media/always-hd-photos"_q,
+			.title = tr::lng_authorgram_always_hd_photos(),
+			.toggled = rpl::single(AuthorGram::Hooks::AlwaysSendHdPhotos()),
+			.keywords = { u"hd"_q, u"photo"_q, u"quality"_q, u"large"_q },
+			.visual = {
+				.icon = &st::menuIconPhoto,
+				.about = tr::lng_authorgram_always_hd_photos_about,
+			},
+		})) {
+		btn->toggledChanges() | rpl::on_next([](bool value) {
+			AuthorGram::Hooks::SetAlwaysSendHdPhotos(value);
+		}, btn->lifetime());
+	}
 	AddAdvancedAudioSection(builder, controller);
 });
 
