@@ -516,7 +516,7 @@ jobs:
           path: |
             Libraries
             ThirdParty
-          key: macos-26-intel-deps-v1-${{ hashFiles('AG_PC/Telegram/build/prepare/**') }}
+          key: macos-26-deps-v1-${{ hashFiles('AG_PC/Telegram/build/prepare/**') }}
 
       - name: Build macOS toolchain and dependencies
         if: steps.macos-deps-cache.outputs.cache-hit != 'true'
@@ -537,7 +537,7 @@ jobs:
           path: |
             Libraries
             ThirdParty
-          key: macos-26-intel-deps-v1-${{ hashFiles('AG_PC/Telegram/build/prepare/**') }}
+          key: macos-26-deps-v1-${{ hashFiles('AG_PC/Telegram/build/prepare/**') }}
 
   macos:
     name: macOS Universal (Stage 2/2)
@@ -558,7 +558,7 @@ jobs:
           path: |
             Libraries
             ThirdParty
-          key: macos-26-intel-deps-v1-${{ hashFiles('AG_PC/Telegram/build/prepare/**') }}
+          key: macos-26-deps-v1-${{ hashFiles('AG_PC/Telegram/build/prepare/**') }}
           fail-on-cache-miss: true
 
       - name: Prepare optional extension
