@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/view/history_view_context_menu.h"
 #include "authorgram/hooks/links/clipboard.h"
 #include "authorgram/hooks/menu/actions.h"
+#include "authorgram/hooks/menu/scrollable_popup.h"
 #include "authorgram/hooks/menu/selection.h"
 
 #include "api/api_attached_stickers.h"
@@ -1994,9 +1995,10 @@ base::unique_qptr<Ui::PopupMenu> FillContextMenu(
 		: QByteArray();
 	const auto hasPollOption = !pollOption.isEmpty() && item;
 
-	auto result = base::make_unique_q<Ui::PopupMenu>(
+	auto result = AuthorGram::Menu::CreateScrollablePopupMenu(
 		list,
-		st::popupMenuWithIcons);
+		st::popupMenuWithIcons,
+		140);
 
 	// Build the full message menu.
 	FillContextMenuItems(result, list, request, hasPollOption);

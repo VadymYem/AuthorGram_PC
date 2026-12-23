@@ -5,6 +5,7 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
+#include "authorgram/hooks/menu/scrollable_popup.h"
 #include "media/view/media_view_overlay_widget.h"
 #include "authorgram/hooks/gen/media.h"
 #include "authorgram/hooks/gen/privacy.h"
@@ -9105,9 +9106,10 @@ bool OverlayWidget::handleContextMenu(std::optional<QPoint> position) {
 			return false;
 		}
 	}
-	_menu = base::make_unique_q<Ui::PopupMenu>(
+	_menu = AuthorGram::Menu::CreateScrollablePopupMenu(
 		_window,
-		st::mediaviewPopupMenu);
+		st::mediaviewPopupMenu,
+		64);
 	fillContextMenuActions(
 		Ui::Menu::CreateAddActionCallback(_menu),
 		position);

@@ -5,6 +5,7 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
+#include "authorgram/hooks/menu/scrollable_popup.h"
 #include "dialogs/dialogs_inner_widget.h"
 #include "authorgram/hooks/gen/privacy.h"
 #include "authorgram/hooks/privacy/hidden.h"
@@ -4367,13 +4368,14 @@ void InnerWidget::contextMenuEvent(QContextMenuEvent *e) {
 	const auto resultMenu = row.fullId
 		&& !supportMenu
 		&& _searchResultsOnlyTitle;
-	_menu = base::make_unique_q<Ui::PopupMenu>(
+	_menu = AuthorGram::Menu::CreateScrollablePopupMenu(
 		this,
 		(supportMenu
 			? st::defaultPopupMenu
 			: resultMenu
 			? st::popupMenuWithIcons
-			: st::popupMenuExpandedSeparator));
+			: st::popupMenuExpandedSeparator),
+		64);
 	if (supportMenu) {
 		fillSupportSearchMenu(_menu.get());
 	} else if (resultMenu) {
@@ -4430,9 +4432,10 @@ void InnerWidget::showSponsoredMenu(int peerSearchIndex, QPoint globalPos) {
 	}
 
 	_peerSearchMenu = peerSearchIndex;
-	_menu = base::make_unique_q<Ui::PopupMenu>(
+	_menu = AuthorGram::Menu::CreateScrollablePopupMenu(
 		this,
-		st::popupMenuExpandedSeparator);
+		st::popupMenuExpandedSeparator,
+		64);
 	const auto peer = entry->peer;
 	const auto remove = crl::guard(this, [=] {
 		_sponsoredRemoved.emplace(peer);

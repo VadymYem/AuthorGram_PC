@@ -5,6 +5,7 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
+#include "authorgram/hooks/menu/scrollable_popup.h"
 #include "history/history_inner_widget.h"
 #include "authorgram/hooks/links/clipboard.h"
 #include "authorgram/hooks/messages/reactions.h"
@@ -3002,7 +3003,10 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 				_dragStateItem ? _dragStateItem->fullId() : FullMsgId()));
 		return;
 	}
-	_menu = base::make_unique_q<Ui::PopupMenu>(this, st::popupMenuWithIcons);
+	_menu = AuthorGram::Menu::CreateScrollablePopupMenu(
+		this,
+		st::popupMenuWithIcons,
+		80);
 	if (linkUserpicPeerId) {
 		_widget->fillSenderUserpicMenu(
 			_menu.get(),
