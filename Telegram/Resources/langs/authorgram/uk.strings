@@ -55,8 +55,6 @@
 "lng_authorgram_send_as_voice" = "Надіслати як голосове";
 "lng_authorgram_convert_in_progress" = "Конвертація медіа...";
 "lng_authorgram_convert_failed" = "Не вдалося конвертувати цей файл.";
-"lng_authorgram_profile_rounds#one" = "{count} відеоповідомлення";
-"lng_authorgram_profile_rounds#other" = "{count} відеоповідомлень";
 "lng_authorgram_media_round_empty" = "Тут поки немає відеоповідомлень";
 "lng_authorgram_forward_edit" = "Редагувати й переслати";
 "lng_authorgram_forward_edit_send" = "Вибрати чат";

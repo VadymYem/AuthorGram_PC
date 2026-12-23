@@ -55,8 +55,6 @@
 "lng_authorgram_send_as_voice" = "Отправить как голосовое";
 "lng_authorgram_convert_in_progress" = "Конвертация медиа...";
 "lng_authorgram_convert_failed" = "Не удалось конвертировать этот файл.";
-"lng_authorgram_profile_rounds#one" = "{count} видеосообщение";
-"lng_authorgram_profile_rounds#other" = "{count} видеосообщений";
 "lng_authorgram_media_round_empty" = "Здесь пока нет видеосообщений";
 "lng_authorgram_forward_edit" = "Изменить и переслать";
 "lng_authorgram_forward_edit_send" = "Выбрать чат";

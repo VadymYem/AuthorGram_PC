@@ -1591,8 +1591,6 @@ Telegram/cmake/td_lang.cmake. Every key uses the lng_authorgram_ prefix.
 "lng_authorgram_send_as_voice" = "Send as voice message";
 "lng_authorgram_convert_in_progress" = "Converting media...";
 "lng_authorgram_convert_failed" = "Could not convert this media file.";
-"lng_authorgram_profile_rounds#one" = "{count} video message";
-"lng_authorgram_profile_rounds#other" = "{count} video messages";
 "lng_authorgram_media_round_empty" = "No video messages here yet";
 "lng_authorgram_forward_edit" = "Edit and forward";
 "lng_authorgram_forward_edit_send" = "Choose chat";

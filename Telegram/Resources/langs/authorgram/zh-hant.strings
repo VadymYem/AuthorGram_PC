@@ -1587,8 +1587,6 @@
 "lng_authorgram_send_as_voice" = "作為語音訊息傳送";
 "lng_authorgram_convert_in_progress" = "正在轉換媒體...";
 "lng_authorgram_convert_failed" = "無法轉換此媒體檔案。";
-"lng_authorgram_profile_rounds#one" = "{count} 則視訊訊息";
-"lng_authorgram_profile_rounds#other" = "{count} 則視訊訊息";
 "lng_authorgram_media_round_empty" = "尚無視訊訊息";
 "lng_authorgram_forward_edit" = "編輯並轉寄";
 "lng_authorgram_forward_edit_send" = "選擇對話";

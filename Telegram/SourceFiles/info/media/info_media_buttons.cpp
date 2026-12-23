@@ -116,7 +116,7 @@ tr::phrase<lngtag_count> MediaTextPhrase(Type type) {
 	case Type::Link: return tr::lng_profile_shared_links;
 	case Type::RoundVoiceFile:
 	case Type::VoiceFile: return tr::lng_profile_audios;
-	case Type::RoundFile: return tr::lng_authorgram_profile_rounds;
+	case Type::RoundFile: return tr::lng_local_storage_round;
 	case Type::Poll: return tr::lng_profile_polls;
 	}
 	Unexpected("Type in MediaTextPhrase()");

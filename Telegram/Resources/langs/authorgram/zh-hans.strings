@@ -1587,8 +1587,6 @@
 "lng_authorgram_send_as_voice" = "作为语音消息发送";
 "lng_authorgram_convert_in_progress" = "正在转换媒体...";
 "lng_authorgram_convert_failed" = "无法转换此媒体文件。";
-"lng_authorgram_profile_rounds#one" = "{count} 条视频消息";
-"lng_authorgram_profile_rounds#other" = "{count} 条视频消息";
 "lng_authorgram_media_round_empty" = "暂无视频消息";
 "lng_authorgram_forward_edit" = "编辑并转发";
 "lng_authorgram_forward_edit_send" = "选择对话";
