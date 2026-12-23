@@ -60,6 +60,7 @@ struct AvailableChannelEntry {
 	QString username;
 	int subscribers = 0;
 	bool archived = false;
+	bool isPublicUnsubscribed = false;
 };
 
 [[nodiscard]] int64_t NormalizeChannelBare(int64_t id);

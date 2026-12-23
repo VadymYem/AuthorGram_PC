@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "api/api_news_feed.h"
+#include "authorgram/hooks/chats/feed_news.h"
 
 #include "apiwrap.h"
 #include "core/application.h"
@@ -288,16 +289,23 @@ bool NewsFeedBefore(
 NewsFeed::NewsFeed(
 	not_null<Main::Session*> session,
 	NewsFeedType type,
-	const QString &query)
+	const QString &query,
+	int categoryId)
 : _session(session)
 , _type(type)
 , _query(query)
+, _categoryId(categoryId)
 , _api(&session->mtp()) {
-	Expects(query.isEmpty() || type == NewsFeedType::ForYou);
+	Expects(query.isEmpty()
+		|| type == NewsFeedType::ForYou
+		|| type == NewsFeedType::AuthorGram);
 }
 
 void NewsFeed::requestNext(int limit) {
-	if (_requestId || _full) {
+	if (_requestId || _agSyncing || _full) {
+		return;
+	} else if (_type == NewsFeedType::AuthorGram) {
+		requestAuthorGram(limit);
 		return;
 	} else if (_type == NewsFeedType::ForYou) {
 		requestForYou(limit);
@@ -324,6 +332,39 @@ void NewsFeed::requestNext(int limit) {
 	}).send();
 }
 
+void NewsFeed::requestAuthorGram(int limit) {
+	const auto loadOlder = (_agSyncCount > 0);
+	if (!loadOlder) {
+		deliverAuthorGramPage(false);
+	}
+	_agSyncing = true;
+	_agLifetime.destroy();
+	const auto deliveredBefore = int(_delivered.size());
+	AuthorGram::Hooks::TriggerServerlessFeedSync(
+		_session,
+		_categoryId,
+		loadOlder,
+		[=](bool syncDone, bool exhausted) {
+			if (exhausted) {
+				_agSyncing = false;
+				_full = true;
+				_pages.fire(NewsFeedPage{});
+				return;
+			}
+			const auto added = deliverAuthorGramPage(syncDone);
+			if (syncDone) {
+				_agSyncing = false;
+				++_agSyncCount;
+				if (loadOlder
+					&& added == 0
+					&& int(_delivered.size()) == deliveredBefore) {
+					_full = true;
+				}
+			}
+		},
+		_agLifetime);
+}
+
 void NewsFeed::requestForYou(int limit) {
 	using Flag = MTPfeed_getForYou::Flag;
 	_requestId = _api.request(MTPfeed_GetForYou(
@@ -340,7 +381,10 @@ void NewsFeed::requestForYou(int limit) {
 }
 
 void NewsFeed::requestAds(Fn<void(Data::SponsoredForNews&&)> done) {
-	if (_adsRequestId || _adsFinished || !_query.isEmpty()) {
+	if (_type == NewsFeedType::AuthorGram
+		|| _adsRequestId
+		|| _adsFinished
+		|| !_query.isEmpty()) {
 		return;
 	}
 	using Flag = MTPfeed_getSponsoredMessages::Flag;
@@ -363,7 +407,7 @@ void NewsFeed::requestAds(Fn<void(Data::SponsoredForNews&&)> done) {
 }
 
 bool NewsFeed::loading() const {
-	return _requestId != 0;
+	return (_requestId != 0) || _agSyncing;
 }
 
 bool NewsFeed::adsLoading() const {
@@ -376,6 +420,28 @@ bool NewsFeed::full() const {
 
 rpl::producer<NewsFeedPage> NewsFeed::pages() const {
 	return _pages.events();
+}
+
+int NewsFeed::deliverAuthorGramPage(bool syncDone) {
+	const auto maxPosts = std::max(200, int(_delivered.size()) + 100);
+	const auto ids = AuthorGram::Hooks::CollectServerlessFeedIds(
+		_session,
+		_categoryId,
+		_query,
+		maxPosts);
+	auto page = NewsFeedPage{ .units = int(ids.size()) };
+	page.ids.reserve(ids.size());
+	for (const auto &id : ids) {
+		if (_delivered.emplace(id).second) {
+			page.ids.push_back(id);
+		}
+	}
+	const auto added = int(page.ids.size());
+	page.advanced = (added > 0);
+	if (syncDone || added > 0) {
+		_pages.fire(std::move(page));
+	}
+	return added;
 }
 
 void NewsFeed::applyPage(const MTPDfeed_feedMessages &data) {

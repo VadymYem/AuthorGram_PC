@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "dialogs/dialogs_news_section.h"
+#include "authorgram/hooks/chats/feed_news.h"
 
 #include "api/api_news_feed.h"
 #include "api/api_news_interests.h"
@@ -178,13 +179,16 @@ void WatchTouchWindow(
 
 class NewsSection::TopBar final : public Ui::RpWidget {
 public:
-	explicit TopBar(QWidget *parent);
+	explicit TopBar(QWidget *parent, bool authorGram = false);
 
 	[[nodiscard]] rpl::producer<> backRequests() const;
 	[[nodiscard]] rpl::producer<> searchCancelRequests() const;
 	[[nodiscard]] rpl::producer<QString> searchQueryValue() const;
 	[[nodiscard]] rpl::producer<> searchSubmits() const;
 	[[nodiscard]] rpl::producer<> interestsRequests() const;
+	[[nodiscard]] rpl::producer<> channelsRequests() const;
+	[[nodiscard]] rpl::producer<> refreshRequests() const;
+	[[nodiscard]] rpl::producer<> markAllReadRequests() const;
 	[[nodiscard]] rpl::producer<bool> expandedValue() const;
 	[[nodiscard]] bool searchMode() const;
 	void toggleSearch(bool shown);
@@ -201,6 +205,7 @@ private:
 	void updateControlsGeometry();
 	void showMenu();
 
+	const bool _authorGram = false;
 	object_ptr<Ui::IconButton> _back;
 	object_ptr<Ui::IconButton> _expand;
 	object_ptr<Ui::IconButton> _menuToggle;
@@ -212,6 +217,9 @@ private:
 	rpl::event_stream<> _searchCancelRequests;
 	rpl::event_stream<> _searchSubmits;
 	rpl::event_stream<> _interestsRequests;
+	rpl::event_stream<> _channelsRequests;
+	rpl::event_stream<> _refreshRequests;
+	rpl::event_stream<> _markAllReadRequests;
 	rpl::variable<QString> _searchQuery;
 	rpl::variable<bool> _expanded;
 	QString _title;
@@ -219,8 +227,9 @@ private:
 
 };
 
-NewsSection::TopBar::TopBar(QWidget *parent)
+NewsSection::TopBar::TopBar(QWidget *parent, bool authorGram)
 : RpWidget(parent)
+, _authorGram(authorGram)
 , _back(this, st::historyTopBarBack)
 , _expand(this, st::topBarSearch)
 , _menuToggle(this, st::topBarMenuToggle)
@@ -252,8 +261,8 @@ NewsSection::TopBar::TopBar(QWidget *parent)
 	});
 	_menuToggle->setAccessibleName(tr::lng_sr_news_menu(tr::now));
 
-	tr::lng_news_title(
-	) | rpl::on_next([=](const QString &title) {
+	(_authorGram ? tr::lng_authorgram_feed_title() : tr::lng_news_title())
+	| rpl::on_next([=](const QString &title) {
 		_title = title;
 		update();
 	}, lifetime());
@@ -277,6 +286,18 @@ rpl::producer<> NewsSection::TopBar::searchSubmits() const {
 
 rpl::producer<> NewsSection::TopBar::interestsRequests() const {
 	return _interestsRequests.events();
+}
+
+rpl::producer<> NewsSection::TopBar::channelsRequests() const {
+	return _channelsRequests.events();
+}
+
+rpl::producer<> NewsSection::TopBar::refreshRequests() const {
+	return _refreshRequests.events();
+}
+
+rpl::producer<> NewsSection::TopBar::markAllReadRequests() const {
+	return _markAllReadRequests.events();
 }
 
 rpl::producer<bool> NewsSection::TopBar::expandedValue() const {
@@ -433,10 +454,25 @@ void NewsSection::TopBar::showMenu() {
 		tr::lng_dlg_filter(tr::now),
 		[=] { toggleSearch(true); },
 		&st::menuIconSearch);
-	_menu->addAction(
-		tr::lng_news_interests(tr::now),
-		[=] { _interestsRequests.fire({}); },
-		&st::menuIconCustomize);
+	if (_authorGram) {
+		_menu->addAction(
+			tr::lng_authorgram_feed_channels(tr::now),
+			[=] { _channelsRequests.fire({}); },
+			&st::menuIconChannel);
+		_menu->addAction(
+			tr::lng_authorgram_feed_refresh(tr::now),
+			[=] { _refreshRequests.fire({}); },
+			&st::menuIconReplace);
+		_menu->addAction(
+			tr::lng_authorgram_feed_mark_all_read(tr::now),
+			[=] { _markAllReadRequests.fire({}); },
+			&st::menuIconMarkRead);
+	} else {
+		_menu->addAction(
+			tr::lng_news_interests(tr::now),
+			[=] { _interestsRequests.fire({}); },
+			&st::menuIconCustomize);
+	}
 	_menu->setForcedOrigin(Ui::PanelAnimation::Origin::TopRight);
 	_menu->popup(Ui::PopupMenu::ConstrainToParentScreen(
 		_menu,
@@ -447,22 +483,37 @@ void NewsSection::TopBar::showMenu() {
 			st::topBarMenuPosition.y()))));
 }
 
+NewsMemento::NewsMemento(bool authorGram)
+: _authorGram(authorGram) {
+}
+
+bool NewsMemento::authorGram() const {
+	return _authorGram;
+}
+
 object_ptr<Window::SectionWidget> NewsMemento::createWidget(
 		QWidget *parent,
 		not_null<Window::SessionController*> controller,
 		Window::Column column,
 		const QRect &geometry) {
-	auto result = object_ptr<NewsSection>(parent, controller);
+	auto result = object_ptr<NewsSection>(parent, controller, _authorGram);
 	result->setGeometry(geometry);
 	return result;
 }
 
 NewsSection::NewsSection(
 	QWidget *parent,
-	not_null<Window::SessionController*> controller)
+	not_null<Window::SessionController*> controller,
+	bool authorGram)
 : SectionWidget(parent, controller)
-, _topBar(this)
-, _body(this, kTabsCount, st::dialogsBg)
+, _authorGram(authorGram)
+, _topBar(this, authorGram)
+, _body(
+	this,
+	(authorGram
+		? int(AuthorGram::Hooks::ServerlessFeedTabs(&controller->session()).size())
+		: kTabsCount),
+	st::dialogsBg)
 , _stripBand(this)
 , _strip(
 	_stripBand.data(),
@@ -503,11 +554,51 @@ NewsSection::NewsSection(
 			Box(NewsInterestsBox, controller));
 	}, lifetime());
 
-	setupList(0, Api::NewsFeedType::ForYou);
-	setupList(1, Api::NewsFeedType::Added);
+	_topBar->channelsRequests(
+	) | rpl::on_next([=] {
+		AuthorGram::Hooks::ShowServerlessFeedChannelsBox(controller);
+	}, lifetime());
+
+	_topBar->refreshRequests(
+	) | rpl::on_next([=] {
+		if (_active >= 0 && _active < int(_lists.size())) {
+			_lists[_active].list->reloadFeed();
+		}
+	}, lifetime());
+
+	_topBar->markAllReadRequests(
+	) | rpl::on_next([=] {
+		AuthorGram::Hooks::MarkAllServerlessFeedRead(
+			&controller->session(),
+			currentCategoryId());
+	}, lifetime());
+
+	if (_authorGram) {
+		const auto tabs = AuthorGram::Hooks::ServerlessFeedTabs(
+			&controller->session());
+		_lists.resize(tabs.size());
+		_categoryIds.reserve(tabs.size());
+		auto stripTabs = std::vector<Info::Profile::TabsStrip::Tab>();
+		stripTabs.reserve(tabs.size());
+		for (auto i = 0; i != int(tabs.size()); ++i) {
+			_categoryIds.push_back(tabs[i].id);
+			setupList(i, Api::NewsFeedType::AuthorGram, tabs[i].id);
+			stripTabs.push_back({
+				.id = QString::number(i),
+				.text = TextWithEntities{ tabs[i].title },
+			});
+		}
+		_strip->setTabs(std::move(stripTabs));
+		_strip->setActiveTab(u"0"_q);
+		_stripBand->setVisible(tabs.size() > 1);
+	} else {
+		_lists.resize(kTabsCount);
+		setupList(0, Api::NewsFeedType::ForYou);
+		setupList(1, Api::NewsFeedType::Added);
+	}
 	setupSearch();
 
-	for (auto i = 0; i != kTabsCount; ++i) {
+	for (auto i = 0; i != int(_lists.size()); ++i) {
 		const auto list = _lists[i].list;
 		const auto tab = (1 << i);
 		_lists[i].scroll->setCustomTouchProcess([=](
@@ -525,56 +616,72 @@ NewsSection::NewsSection(
 		WatchTouchWindow(&state->touches, window());
 	}, lifetime());
 
-	rpl::combine(
-		tr::lng_news_for_you(tr::marked),
-		tr::lng_news_added(tr::marked)
-	) | rpl::on_next([=](
-			const TextWithEntities &forYou,
-			const TextWithEntities &added) {
-		_strip->setTabs({
-			{ .id = u"0"_q, .text = forYou },
-			{ .id = u"1"_q, .text = added },
-		});
-		_strip->setActiveTab(QString::number(_active));
-	}, _strip->lifetime());
+	if (!_authorGram) {
+		rpl::combine(
+			tr::lng_news_for_you(tr::marked),
+			tr::lng_news_added(tr::marked)
+		) | rpl::on_next([=](
+				const TextWithEntities &forYou,
+				const TextWithEntities &added) {
+			_strip->setTabs({
+				{ .id = u"0"_q, .text = forYou },
+				{ .id = u"1"_q, .text = added },
+			});
+			_strip->setActiveTab(QString::number(_active));
+		}, _strip->lifetime());
+	}
 
 	_strip->activated(
 	) | rpl::on_next([=](const QString &id) {
 		showTab(id.toInt());
 	}, _strip->lifetime());
 
-	const auto latched = _protection.make_state<bool>(false);
-	Core::App().screenshotProtection().addAmbientReason(
-		controller->widget(),
-		rpl::combine(
-			shownValue(),
-			_lists[0].list->protectedShownValue(),
-			_lists[1].list->protectedShownValue(),
-			_results.list->protectedShownValue()
-		) | rpl::map([=](bool shown, bool forYou, bool added, bool found) {
-			if (shown && (forYou || added || found)) {
-				*latched = true;
-			}
-			return shown && *latched;
-		}),
-		_protection);
+	if (!_authorGram && _lists.size() >= 2) {
+		const auto latched = _protection.make_state<bool>(false);
+		Core::App().screenshotProtection().addAmbientReason(
+			controller->widget(),
+			rpl::combine(
+				shownValue(),
+				_lists[0].list->protectedShownValue(),
+				_lists[1].list->protectedShownValue(),
+				_results.list->protectedShownValue()
+			) | rpl::map([=](bool shown, bool forYou, bool added, bool found) {
+				if (shown && (forYou || added || found)) {
+					*latched = true;
+				}
+				return shown && *latched;
+			}),
+			_protection);
+	}
 
 	_lists[_active].list->start();
 }
 
 NewsSection::~NewsSection() {
-	controller()->session().api().newsInterests().flush();
+	if (!_authorGram) {
+		controller()->session().api().newsInterests().flush();
+	}
 }
 
-void NewsSection::setupList(int index, Api::NewsFeedType type) {
+int NewsSection::currentCategoryId() const {
+	return (_active >= 0 && _active < int(_categoryIds.size()))
+		? _categoryIds[_active]
+		: 0;
+}
+
+void NewsSection::setupList(int index, Api::NewsFeedType type, int categoryId) {
 	const auto tab = _body->tab(index);
+	const auto topSkip = (_authorGram && int(_lists.size()) <= 1)
+		? 0
+		: st::infoProfileTabsStrip.height;
 	_lists[index] = createList(
 		tab->add(
 			object_ptr<Ui::ElasticScroll>(tab),
 			style::margins(),
 			style::al_justify),
 		type,
-		st::infoProfileTabsStrip.height);
+		topSkip,
+		categoryId);
 	const auto scroll = _lists[index].scroll;
 	const auto list = _lists[index].list;
 	list->_tabSelected = [=] {
@@ -637,9 +744,15 @@ void NewsSection::setupList(int index, Api::NewsFeedType type) {
 NewsSection::List NewsSection::createList(
 		not_null<Ui::ElasticScroll*> scroll,
 		Api::NewsFeedType type,
-		int topSkip) {
+		int topSkip,
+		int categoryId) {
 	const auto list = scroll->setOwnedWidget(
-		object_ptr<NewsList>(scroll, controller(), type, topSkip)).data();
+		object_ptr<NewsList>(
+			scroll,
+			controller(),
+			type,
+			topSkip,
+			categoryId)).data();
 	const auto result = List{ .scroll = scroll, .list = list };
 
 	scroll->setOverscrollEdges(nullptr, [=] {
@@ -690,7 +803,7 @@ NewsSection::List NewsSection::createList(
 void NewsSection::setupSearch() {
 	_results = createList(
 		Ui::CreateChild<Ui::ElasticScroll>(this),
-		Api::NewsFeedType::ForYou);
+		_authorGram ? Api::NewsFeedType::AuthorGram : Api::NewsFeedType::ForYou);
 	_results.scroll->hide();
 
 	_topBar->searchQueryValue(
@@ -750,7 +863,7 @@ void NewsSection::updateSearchVisibility() {
 		return;
 	}
 	const auto searching = !_searchQuery.isEmpty();
-	_stripBand->setVisible(!searching);
+	_stripBand->setVisible(!searching && (!_authorGram || _lists.size() > 1));
 	_body->setVisible(!searching);
 	_results.scroll->setVisible(searching);
 }
@@ -758,7 +871,8 @@ void NewsSection::updateSearchVisibility() {
 bool NewsSection::showInternal(
 		not_null<Window::SectionMemento*> memento,
 		const Window::SectionShow &params) {
-	return dynamic_cast<NewsMemento*>(memento.get()) != nullptr;
+	const auto news = dynamic_cast<NewsMemento*>(memento.get());
+	return news && (news->authorGram() == _authorGram);
 }
 
 bool NewsSection::showBackInternal() {
@@ -849,6 +963,7 @@ void NewsSection::updateControlsGeometry() {
 	const auto top = _topBar->height();
 	_stripBand->setGeometryToLeft(0, top, width(), stripHeight);
 	_strip->moveToLeft(stripLeft, 0);
+	const auto inset = (_authorGram && _lists.size() <= 1) ? 0 : stripHeight;
 
 	const auto bodyHeight = std::max(height() - top, 0);
 	for (const auto &[scroll, list] : _lists) {
@@ -857,7 +972,7 @@ void NewsSection::updateControlsGeometry() {
 		const auto wasScrollTop = scroll->scrollTop();
 		const auto newScrollTop = ShiftedScrollTop(wasScrollTop, topDelta);
 		scroll->setFixedHeight(bodyHeight);
-		scroll->setBarTopInset(stripHeight);
+		scroll->setBarTopInset(inset);
 		if (newScrollTop != wasScrollTop) {
 			list->_correctingScroll = true;
 			scroll->scrollToY(newScrollTop);

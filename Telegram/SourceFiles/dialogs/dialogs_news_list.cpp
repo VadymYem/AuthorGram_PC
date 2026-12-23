@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "dialogs/dialogs_news_list.h"
+#include "authorgram/hooks/chats/feed_news.h"
 
 #include "api/api_feed_events.h"
 #include "api/api_news_feed.h"
@@ -149,11 +150,13 @@ NewsList::NewsList(
 	QWidget *parent,
 	not_null<Window::SessionController*> controller,
 	Api::NewsFeedType type,
-	int topSkip)
+	int topSkip,
+	int categoryId)
 : RpWidget(parent)
 , _controller(controller)
 , _type(type)
 , _topSkip(topSkip)
+, _categoryId(categoryId)
 , _timeTimer([=] { update(); }) {
 	setMouseTracking(true);
 
@@ -184,22 +187,31 @@ void NewsList::start() {
 	_feed = std::make_unique<Api::NewsFeed>(
 		&_controller->session(),
 		_type,
-		_query);
-	_readMetrics = std::make_unique<HistoryView::ReadMetricsTracker>(
-		&_controller->session(),
-		[=](not_null<HistoryItem*> item) {
-			return readMetricTag(item);
-		});
-	Core::App().inAppKeyPressed(
-	) | rpl::on_next([=] {
-		registerReadMetricsActivity();
-	}, _dataLifetime);
+		_query,
+		_categoryId);
+	if (_type != Api::NewsFeedType::AuthorGram) {
+		_readMetrics = std::make_unique<HistoryView::ReadMetricsTracker>(
+			&_controller->session(),
+			[=](not_null<HistoryItem*> item) {
+				return readMetricTag(item);
+			});
+		Core::App().inAppKeyPressed(
+		) | rpl::on_next([=] {
+			registerReadMetricsActivity();
+		}, _dataLifetime);
+	}
 	_feed->pages(
 	) | rpl::on_next([=](const Api::NewsFeedPage &page) {
 		applyPage(page);
 	}, _dataLifetime);
 	subscribeToUpdates();
-	if (_type == Api::NewsFeedType::ForYou && !_query.isEmpty()) {
+	if (_type == Api::NewsFeedType::AuthorGram) {
+		AuthorGram::Hooks::ServerlessFeedConfigChanges(
+			&_controller->session()
+		) | rpl::on_next([=] {
+			reloadFeed();
+		}, _dataLifetime);
+	} else if (_type == Api::NewsFeedType::ForYou && !_query.isEmpty()) {
 		_interestsState = InterestsState::Skipped;
 	} else if (_type == Api::NewsFeedType::ForYou) {
 		using Status = Api::NewsInterestsStatus;
@@ -214,12 +226,23 @@ void NewsList::start() {
 			decideInterests();
 		}, _dataLifetime);
 	}
-	requestAds();
+	if (_type != Api::NewsFeedType::AuthorGram) {
+		requestAds();
+	}
 	checkPreload();
 }
 
+void NewsList::reloadFeed() {
+	const auto savedQuery = _query;
+	clearData();
+	_query = savedQuery;
+	_autoLoad = true;
+	start();
+}
+
 void NewsList::search(const QString &query) {
-	Expects(_type == Api::NewsFeedType::ForYou);
+	Expects(_type == Api::NewsFeedType::ForYou
+		|| _type == Api::NewsFeedType::AuthorGram);
 
 	if (_feed && _query == query) {
 		retryLoading();
@@ -375,7 +398,11 @@ void NewsList::applyPage(const Api::NewsFeedPage &page) {
 					|| Api::NewsFeedBefore(position, _rawOldest)) {
 					_rawOldest = position;
 				}
-				addItem(item);
+				if (const auto row = addItem(item)) {
+					if (_type == Api::NewsFeedType::AuthorGram) {
+						placeRow(row);
+					}
+				}
 				if (forYou) {
 					const auto recommendation = page.recommendationId
 						? std::make_optional(Api::Recommendation{
@@ -544,6 +571,15 @@ not_null<Ui::NewsRow*> NewsList::createRow(not_null<HistoryItem*> item) {
 }
 
 bool NewsList::admitLiveItem(not_null<HistoryItem*> item) {
+	if (_type == Api::NewsFeedType::AuthorGram) {
+		if (_byItem.contains(item) || !IsNewsPost(item) || item->isSponsored()) {
+			return false;
+		}
+		return AuthorGram::Hooks::IsServerlessFeedChannel(
+			&_controller->session(),
+			item->history()->peer->id,
+			_categoryId);
+	}
 	if (_type == Api::NewsFeedType::ForYou
 		|| _byItem.contains(item)
 		|| !IsLivePost(item)) {
@@ -1382,9 +1418,10 @@ void NewsList::restoreAnchor() {
 
 void NewsList::refreshEmpty() {
 	const auto forYou = (_type == Api::NewsFeedType::ForYou);
+	const auto authorGram = (_type == Api::NewsFeedType::AuthorGram);
 	const auto empty = _rows.empty()
 		&& !_interests
-		&& (forYou ? _receivedPage : (_feed && _feed->full()));
+		&& ((forYou || authorGram) ? _receivedPage : (_feed && _feed->full()));
 	if (!empty) {
 		_empty.destroy();
 		return;
@@ -1393,7 +1430,11 @@ void NewsList::refreshEmpty() {
 	}
 	_empty.create(
 		this,
-		(!forYou
+		(authorGram
+			? (_query.isEmpty()
+				? tr::lng_authorgram_feed_empty()
+				: tr::lng_news_search_empty())
+			: !forYou
 			? tr::lng_news_empty()
 			: _query.isEmpty()
 			? tr::lng_news_for_you_empty()
@@ -2008,6 +2049,16 @@ void NewsList::open(not_null<Ui::NewsRow*> row) {
 	const auto item = row->openItem();
 	const auto peerId = item->history()->peer->id;
 	const auto msgId = item->id;
+	if (_type == Api::NewsFeedType::AuthorGram) {
+		AuthorGram::Hooks::MarkServerlessFeedPostRead(
+			&_controller->session(),
+			peerId,
+			msgId);
+		auto params = Window::SectionShow(Window::SectionShow::Way::ClearStack);
+		params.fromNews = true;
+		_controller->showPeerHistory(peerId, params, msgId);
+		return;
+	}
 	_controller->session().api().feedEvents().add({
 		.peer = item->history()->peer,
 		.msgId = msgId,

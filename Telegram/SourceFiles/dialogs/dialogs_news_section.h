@@ -35,11 +35,18 @@ class NewsList;
 
 class NewsMemento final : public Window::SectionMemento {
 public:
+	explicit NewsMemento(bool authorGram = false);
+
+	[[nodiscard]] bool authorGram() const;
+
 	object_ptr<Window::SectionWidget> createWidget(
 		QWidget *parent,
 		not_null<Window::SessionController*> controller,
 		Window::Column column,
 		const QRect &geometry) override;
+
+private:
+	const bool _authorGram = false;
 
 };
 
@@ -47,7 +54,8 @@ class NewsSection final : public Window::SectionWidget {
 public:
 	NewsSection(
 		QWidget *parent,
-		not_null<Window::SessionController*> controller);
+		not_null<Window::SessionController*> controller,
+		bool authorGram = false);
 	~NewsSection();
 
 	bool showInternal(
@@ -78,11 +86,12 @@ private:
 
 	static constexpr auto kTabsCount = 2;
 
-	void setupList(int index, Api::NewsFeedType type);
+	void setupList(int index, Api::NewsFeedType type, int categoryId = 0);
 	[[nodiscard]] List createList(
 		not_null<Ui::ElasticScroll*> scroll,
 		Api::NewsFeedType type,
-		int topSkip = 0);
+		int topSkip = 0,
+		int categoryId = 0);
 	void setupSearch();
 	void showTab(int index);
 	void updateSearchQuery(const QString &query);
@@ -92,12 +101,15 @@ private:
 	void updateListVisibleArea(const List &list);
 	void closeSearch();
 	void requestClose();
+	[[nodiscard]] int currentCategoryId() const;
 
+	const bool _authorGram = false;
 	const object_ptr<TopBar> _topBar;
 	const object_ptr<Ui::SlidingTabs> _body;
 	const object_ptr<Ui::RpWidget> _stripBand;
 	const object_ptr<Info::Profile::TabsStrip> _strip;
-	std::array<List, kTabsCount> _lists;
+	std::vector<List> _lists;
+	std::vector<int> _categoryIds;
 	List _results;
 	QString _searchQuery;
 	base::Timer _searchTimer;

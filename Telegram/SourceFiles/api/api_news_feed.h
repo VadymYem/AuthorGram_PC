@@ -32,6 +32,7 @@ inline constexpr auto kNewsFeedPerPageMax = 200;
 enum class NewsFeedType : uchar {
 	ForYou,
 	Added,
+	AuthorGram,
 };
 
 struct NewsFeedPage {
@@ -60,7 +61,8 @@ public:
 	NewsFeed(
 		not_null<Main::Session*> session,
 		NewsFeedType type,
-		const QString &query);
+		const QString &query,
+		int categoryId = 0);
 
 	void requestNext(int limit = kNewsFeedPerPage);
 	void requestAds(Fn<void(Data::SponsoredForNews&&)> done);
@@ -72,20 +74,26 @@ public:
 
 private:
 	void requestForYou(int limit);
+	void requestAuthorGram(int limit);
+	int deliverAuthorGramPage(bool syncDone);
 	void applyPage(const MTPDfeed_feedMessages &data);
 	void applyForYou(const MTPDfeed_forYouFeed &data);
 
 	const not_null<Main::Session*> _session;
 	const NewsFeedType _type;
 	const QString _query;
+	const int _categoryId = 0;
 	MTP::Sender _api;
 	Data::MessagePosition _offset;
 	base::flat_set<FullMsgId> _delivered;
 	mtpRequestId _requestId = 0;
 	mtpRequestId _adsRequestId = 0;
+	int _agSyncCount = 0;
+	bool _agSyncing = false;
 	bool _full = false;
 	bool _adsFinished = false;
 	rpl::event_stream<NewsFeedPage> _pages;
+	rpl::lifetime _agLifetime;
 
 };
 

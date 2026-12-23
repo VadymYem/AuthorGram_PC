@@ -62,10 +62,12 @@ public:
 		QWidget *parent,
 		not_null<Window::SessionController*> controller,
 		Api::NewsFeedType type,
-		int topSkip);
+		int topSkip,
+		int categoryId = 0);
 	~NewsList();
 
 	void start();
+	void reloadFeed();
 	void search(const QString &query);
 	void retryLoading();
 	void checkActivation();
@@ -217,6 +219,7 @@ private:
 	const not_null<Window::SessionController*> _controller;
 	const Api::NewsFeedType _type;
 	const int _topSkip = 0;
+	const int _categoryId = 0;
 	std::unique_ptr<Api::NewsFeed> _feed;
 	std::unique_ptr<Ads> _ads;
 	QString _query;
