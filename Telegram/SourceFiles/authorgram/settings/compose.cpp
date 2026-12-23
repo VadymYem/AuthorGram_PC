@@ -236,6 +236,20 @@ const auto kMeta = BuildHelper({
 			});
 		},
 	});
+	if (const auto btn = AddRow(builder, {
+			.id = u"authorgram/compose/fix-social-links"_q,
+			.title = tr::lng_authorgram_fix_social_links(),
+			.toggled = rpl::single(Compose::FixSocialLinks()),
+			.keywords = { u"social"_q, u"twitter"_q, u"x"_q, u"instagram"_q, u"tiktok"_q, u"reddit"_q },
+			.visual = {
+				.icon = &st::menuIconLink,
+				.about = tr::lng_authorgram_fix_social_links_about,
+			},
+		})) {
+		btn->toggledChanges() | rpl::on_next([](bool value) {
+			Compose::SetFixSocialLinks(value);
+		}, btn->lifetime());
+	}
 });
 
 const SectionBuildMethod ComposeSection::kBuild = kMeta.build;

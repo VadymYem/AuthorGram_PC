@@ -1,6 +1,7 @@
 #include "authorgram/app/message_menu.h"
 
 #include "authorgram/ag_bookmarks_ui.h"
+#include "authorgram/ag_crypto_ui.h"
 #include "authorgram/ag_lyrics_ui.h"
 #include "authorgram/ag_virustotal_ui.h"
 #include "authorgram/privacy/qr_scan.h"
@@ -93,11 +94,13 @@ void InsertQrAction(
 	if (!menu || !item || !controller) {
 		return;
 	}
-	const auto text = item->originalText().text.trimmed();
+	const auto text = AuthorGram::CryptoUi::DecryptPreviewText(
+		item,
+		item->originalText()).text.trimmed();
 	if (text.isEmpty()) {
 		return;
 	}
-	menu->addAction(u"Create QR code"_q, [=] {
+	menu->addAction(tr::lng_authorgram_qr_create(tr::now), [=] {
 		const auto uid = int64_t(controller->session().userId().bare);
 		AuthorGram::Privacy::ShowQrGenerator(
 			controller,
@@ -121,6 +124,7 @@ void RegisterMessageMenu() {
 	AddItemAction(InsertQrAction);
 	AddSelectionActions();
 	AddItemAction(Menu::InsertMediaInfoAction);
+	AddItemAction(Menu::InsertCopyAsStickerAction);
 	AddItemAction(Media::InsertClearCacheAction);
 	AddItemAction(Messages::InsertReadingAction);
 	AddItemAction(Filters::InsertAuthorAction);

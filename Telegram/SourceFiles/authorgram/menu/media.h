@@ -15,4 +15,9 @@ void InsertMediaInfoAction(
 	HistoryItem *item,
 	Window::SessionController *controller);
 
+void InsertCopyAsStickerAction(
+	Ui::PopupMenu *menu,
+	HistoryItem *item,
+	Window::SessionController *controller);
+
 } // namespace AuthorGram::Menu

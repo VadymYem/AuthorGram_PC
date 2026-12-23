@@ -10,6 +10,8 @@ class InputField;
 
 namespace AuthorGram::Compose {
 
+[[nodiscard]] bool FixSocialLinks();
+void SetFixSocialLinks(bool enabled);
 [[nodiscard]] TextWithEntities AddChineseLatinSpacing(
 	const TextWithEntities &text);
 [[nodiscard]] TextWithEntities PrepareText(

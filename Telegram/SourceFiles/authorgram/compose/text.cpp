@@ -7,16 +7,119 @@
 #include "ui/widgets/fields/input_field.h"
 #include "ui/widgets/popup_menu.h"
 #include "lang/lang_keys.h"
+#include "settings.h"
 
+#include <QtCore/QDir>
+#include <QtCore/QFile>
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
+#include <QtCore/QRegularExpression>
 #include <QtWidgets/QMenu>
 
 #include <algorithm>
 #include <vector>
 
 namespace AuthorGram::Compose {
+namespace {
+
+[[nodiscard]] QString ComposePrefsPath() {
+	return cWorkingDir() + u"tdata/authorgram/compose_prefs.json"_q;
+}
+
+bool &FixSocialLinksCache() {
+	static bool value = false;
+	static bool loaded = false;
+	if (!loaded) {
+		loaded = true;
+		QFile f(ComposePrefsPath());
+		if (f.open(QIODevice::ReadOnly)) {
+			const auto doc = QJsonDocument::fromJson(f.read(64 * 1024));
+			if (doc.isObject()) {
+				value = doc.object().value(u"fixSocialLinks"_q).toBool(false);
+			}
+		}
+	}
+	return value;
+}
+
+[[nodiscard]] TextWithEntities RewriteSocialLinks(const TextWithEntities &in) {
+	static const auto kPattern = QRegularExpression(
+		u"https?://(?:www\\.|mobile\\.)?(x\\.com|twitter\\.com|instagram\\.com|tiktok\\.com|reddit\\.com)(?=/)"_q,
+		QRegularExpression::CaseInsensitiveOption);
+	auto it = kPattern.globalMatch(in.text);
+	if (!it.hasNext()) {
+		return in;
+	}
+	struct Edit {
+		int start = 0;
+		int oldLen = 0;
+		QString replacement;
+	};
+	auto edits = std::vector<Edit>();
+	while (it.hasNext()) {
+		const auto m = it.next();
+		const auto host = m.captured(1).toLower();
+		const auto target = (host == u"x.com"_q || host == u"twitter.com"_q)
+			? u"https://fixupx.com"_q
+			: (host == u"instagram.com"_q)
+			? u"https://ddinstagram.com"_q
+			: (host == u"tiktok.com"_q)
+			? u"https://vxtiktok.com"_q
+			: u"https://rxddit.com"_q;
+		edits.push_back({ int(m.capturedStart()), int(m.capturedLength()), target });
+	}
+	auto outText = QString();
+	auto pos = 0;
+	for (const auto &e : edits) {
+		outText += QStringView(in.text).mid(pos, e.start - pos);
+		outText += e.replacement;
+		pos = e.start + e.oldLen;
+	}
+	outText += QStringView(in.text).mid(pos);
+	const auto mapPos = [&](int originalPos) {
+		auto delta = 0;
+		for (const auto &e : edits) {
+			if (originalPos <= e.start) {
+				break;
+			}
+			const auto end = e.start + e.oldLen;
+			if (originalPos >= end) {
+				delta += int(e.replacement.size()) - e.oldLen;
+			} else {
+				return e.start + delta + std::min(originalPos - e.start, int(e.replacement.size()));
+			}
+		}
+		return originalPos + delta;
+	};
+	auto out = TextWithEntities{ .text = std::move(outText) };
+	out.entities.reserve(in.entities.size());
+	for (const auto &entity : in.entities) {
+		const auto s = mapPos(entity.offset());
+		const auto e = mapPos(entity.offset() + entity.length());
+		if (e > s) {
+			out.entities.push_back(EntityInText(entity.type(), s, e - s, entity.data()));
+		}
+	}
+	return out;
+}
+
+} // namespace
+
+bool FixSocialLinks() {
+	return FixSocialLinksCache();
+}
+
+void SetFixSocialLinks(bool enabled) {
+	FixSocialLinksCache() = enabled;
+	QDir().mkpath(cWorkingDir() + u"tdata/authorgram"_q);
+	QJsonObject obj;
+	obj.insert(u"fixSocialLinks"_q, enabled);
+	QFile f(ComposePrefsPath());
+	if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+		f.write(QJsonDocument(obj).toJson(QJsonDocument::Compact));
+	}
+}
 
 TextWithEntities AddChineseLatinSpacing(const TextWithEntities &text) {
 	const auto length = int(text.text.size());
@@ -87,6 +190,9 @@ TextWithEntities AddChineseLatinSpacing(const TextWithEntities &text) {
 TextWithEntities PrepareText(const TextWithEntities &text, bool editing) {
 	const auto enabled = ForDevice().Get(editing ? kSpaceOnEdit : kSpaceOnSend);
 	auto result = enabled ? AddChineseLatinSpacing(text) : text;
+	if (!editing && FixSocialLinks()) {
+		result = RewriteSocialLinks(result);
+	}
 	const auto language = ForDevice().Get(kDefaultCodeLanguage);
 	if (!language.isEmpty()) {
 		for (auto &entity : result.entities) {

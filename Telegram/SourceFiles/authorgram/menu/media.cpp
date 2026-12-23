@@ -4,10 +4,12 @@
 #include "data/data_document.h"
 #include "data/data_media_types.h"
 #include "data/data_photo.h"
+#include "data/data_photo_media.h"
 #include "data/data_session.h"
 #include "history/history_item.h"
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
+#include "ui/image/image.h"
 #include "ui/layers/generic_box.h"
 #include "ui/widgets/labels.h"
 #include "ui/widgets/menu/menu_action.h"
@@ -17,6 +19,10 @@
 #include "styles/style_boxes.h"
 #include "styles/style_layers.h"
 #include "styles/style_menu_icons.h"
+
+#include <QtGui/QClipboard>
+#include <QtGui/QGuiApplication>
+#include <QtGui/QImage>
 
 namespace AuthorGram::Menu {
 namespace {
@@ -108,6 +114,59 @@ void InsertMediaInfoAction(
 		&st::menuIconInfo);
 	Tag(menu->insertAction(InsertPosition(menu), std::move(widget)),
 		ActionId::MediaInfo);
+}
+
+void InsertCopyAsStickerAction(
+		Ui::PopupMenu *menu,
+		HistoryItem *item,
+		Window::SessionController *controller) {
+	const auto media = item ? item->media() : nullptr;
+	const auto photo = media ? media->photo() : nullptr;
+	if (!menu || !item || !controller || !photo) {
+		return;
+	}
+	const auto itemId = item->fullId();
+	menu->addAction(
+		tr::lng_authorgram_copy_as_sticker(tr::now),
+		crl::guard(controller, [=] {
+			const auto current = controller->session().data().message(itemId);
+			const auto curMedia = current ? current->media() : nullptr;
+			const auto curPhoto = curMedia ? curMedia->photo() : nullptr;
+			if (!curPhoto) {
+				return;
+			}
+			const auto view = curPhoto->activeMediaView()
+				? curPhoto->activeMediaView()
+				: curPhoto->createMediaView();
+			Image *source = nullptr;
+			for (const auto size : {
+					Data::PhotoSize::Large,
+					Data::PhotoSize::Small,
+					Data::PhotoSize::Thumbnail }) {
+				if (const auto img = view->image(size)) {
+					source = img;
+					break;
+				}
+			}
+			if (!source || source->original().isNull()) {
+				controller->showToast(
+					tr::lng_authorgram_copy_as_sticker_loading(tr::now));
+				return;
+			}
+			auto image = source->original();
+			if (image.width() > 512 || image.height() > 512) {
+				image = image.scaled(
+					QSize(512, 512),
+					Qt::KeepAspectRatio,
+					Qt::SmoothTransformation);
+			}
+			if (auto *clipboard = QGuiApplication::clipboard()) {
+				clipboard->setImage(image.convertToFormat(QImage::Format_ARGB32));
+				controller->showToast(
+					tr::lng_authorgram_copied_as_sticker(tr::now));
+			}
+		}),
+		&st::menuIconStickers);
 }
 
 } // namespace AuthorGram::Menu
