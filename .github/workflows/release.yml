@@ -582,6 +582,18 @@ jobs:
         run: |
           brew update && brew install ninja pkg-config
           sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          if ! ThirdParty/rust/cargo/bin/cargo --version >/dev/null 2>&1; then
+            RUST_TOOLCHAIN=$(python3 -c "import re; print(re.search(r\"rustToolchain\s*=\s*'([^']+)'\", open('AG_PC/Telegram/build/prepare/prepare.py').read()).group(1))")
+            rm -rf ThirdParty/rust/rustup ThirdParty/rust/cargo/bin
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs -o rustup-init.sh
+            RUSTUP_HOME="$PWD/ThirdParty/rust/rustup" CARGO_HOME="$PWD/ThirdParty/rust/cargo" \
+              sh rustup-init.sh -y --no-modify-path --profile minimal \
+                --default-toolchain "$RUST_TOOLCHAIN" \
+                --target aarch64-apple-darwin \
+                --target x86_64-apple-darwin
+            rm -f rustup-init.sh
+          fi
+          ThirdParty/rust/cargo/bin/cargo --version
 
       - name: Build AuthorGram macOS
         env:
