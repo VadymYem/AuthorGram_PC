@@ -25,6 +25,7 @@ enum class Capability : int {
     AdvancedFilters = 6,
     PrivacyPro = 7,
     Spy = 8,
+    ModernGlass = 9,
 };
 
 enum class ForwardDecision : int {

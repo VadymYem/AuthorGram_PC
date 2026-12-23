@@ -5,6 +5,7 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
+#include "authorgram/hooks/interface/modern_glass.h"
 #include "dialogs/ui/dialogs_layout.h"
 #include "authorgram/hooks/chats/layout.h"
 #include "authorgram/hooks/online.h"
@@ -503,7 +504,14 @@ void PaintRow(
 	if (swipeTranslation) {
 		p.translate(swipeMirrored ? swipeTranslation : -swipeTranslation, 0);
 	}
-	p.fillRect(geometry, bg);
+	if (!AuthorGram::Interface::PaintGlassDialogRow(
+			p,
+			geometry,
+			context.active,
+			context.selected,
+			bg)) {
+		p.fillRect(geometry, bg);
+	}
 	if (AuthorGram::Hooks::Privacy::DemoMode()) {
 		p.setFont(st::semiboldFont);
 		p.setPen(st::dialogsNameFg);

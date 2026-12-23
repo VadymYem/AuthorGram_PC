@@ -5,6 +5,7 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
+#include "authorgram/hooks/interface/modern_glass.h"
 #include "history/history_widget.h"
 #include "authorgram/hooks/menu/selection.h"
 
@@ -11671,7 +11672,14 @@ void HistoryWidget::drawField(Painter &p, const QRect &rect) {
 	}
 	p.setInactive(
 		controller()->isGifPausedAtLeastFor(Window::GifPauseReason::Any));
-	p.fillRect(myrtlrect(0, backy, width(), backh), st::historyReplyBg);
+	const auto fieldRect = myrtlrect(0, backy, width(), backh);
+	if (!AuthorGram::Interface::PaintGlassComposeBar(
+			p,
+			this,
+			fieldRect,
+			controller())) {
+		p.fillRect(fieldRect, st::historyReplyBg);
+	}
 
 	const auto media = (!_previewDrawPreview && drawMsgText)
 		? drawMsgText->media()

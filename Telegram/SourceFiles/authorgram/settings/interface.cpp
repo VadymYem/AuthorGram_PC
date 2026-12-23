@@ -1,5 +1,6 @@
 #include "authorgram/settings/interface.h"
 
+#include "authorgram/ag_glass_ui.h"
 #include "authorgram/core/build_flags.h"
 #include "authorgram/interface/global_shortcut.h"
 
@@ -14,6 +15,7 @@
 #include "authorgram/settings/page.h"
 #include "authorgram/settings/rows.h"
 #include "lang/lang_keys.h"
+#include "main/main_session.h"
 #include "settings/settings_builder.h"
 #include "settings/settings_common_session.h"
 #include "ui/layers/generic_box.h"
@@ -167,6 +169,32 @@ const auto kMeta = BuildHelper({
 	const auto controller = builder.controller();
 	Interface::AddLayout(builder, {
 		.bubbleRoundness = [&] {
+			const auto session = builder.session();
+			const auto uid = int64_t(session->userId().bare);
+			AddRow(builder, {
+				.id = u"authorgram/interface/modern-glass"_q,
+				.title = tr::lng_authorgram_glass_title(),
+				.label = rpl::single(rpl::empty_value{}) | rpl::then(
+					Interface::ModernGlassChanges()
+				) | rpl::map([uid](rpl::empty_value) {
+					if (!Interface::IsModernGlassAllowed(uid)) {
+						return tr::lng_authorgram_support_col_pro(tr::now);
+					}
+					return Interface::LoadModernGlassConfig().enabled
+						? tr::lng_authorgram_glass_on(tr::now)
+						: tr::lng_authorgram_config_off(tr::now);
+				}),
+				.onClick = [=] {
+					if (controller) {
+						Interface::ShowModernGlassBox(controller);
+					}
+				},
+				.keywords = { u"glass"_q, u"blur"_q, u"web"_q, u"modern"_q },
+				.visual = {
+					.icon = &st::menuIconPalette,
+					.about = tr::lng_authorgram_glass_row_about,
+				},
+			});
 			AddRoundness(builder, Interface::kBubbleRoundness,
 				tr::lng_authorgram_bubble_roundness(),
 				u"authorgram/interface/bubble-roundness"_q,

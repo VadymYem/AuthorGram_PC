@@ -195,15 +195,16 @@ void AddTierCard(
 }
 
 void AddBenefitsTable(not_null<Ui::GenericBox*> box) {
-	static const auto kRows = std::array<CapabilityRow, 8>{{
+	static const auto kRows = std::array<CapabilityRow, 9>{{
 		{ tr::lng_authorgram_support_cap_basic_qr, true, true, true },
 		{ tr::lng_authorgram_support_cap_channel_feed, true, true, true },
 		{ tr::lng_authorgram_support_cap_adv_audio, false, true, true },
 		{ tr::lng_authorgram_support_cap_adv_qr, false, true, true },
 		{ tr::lng_authorgram_support_cap_virustotal, false, true, true },
 		{ tr::lng_authorgram_support_cap_encryption, false, true, true },
-		{ tr::lng_authorgram_support_cap_adv_filters, false, true, true },
+		{ tr::lng_authorgram_support_cap_adv_filters, false, false, true },
 		{ tr::lng_authorgram_support_cap_privacy_pro, false, false, true },
+		{ tr::lng_authorgram_support_cap_modern_glass, false, false, true },
 	}};
 
 	const auto table = box->addRow(

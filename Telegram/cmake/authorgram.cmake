@@ -17,9 +17,12 @@ if (EXISTS "${src_loc}/authorgram/ext/authorgram_ext.cmake")
         authorgram/ag_bookmarks_ui.cpp
         authorgram/ag_crypto_media.cpp
         authorgram/ag_crypto_ui.cpp
+        authorgram/ag_feed_channels_box.cpp
         authorgram/ag_feed_model.cpp
         authorgram/ag_feed_ui.cpp
+        authorgram/ag_glass_ui.cpp
         authorgram/ag_lyrics_ui.cpp
+        authorgram/ag_popup_menu.cpp
         authorgram/ag_support_ui.cpp
         authorgram/ag_virustotal_ui.cpp
         authorgram/ag_voice_store.cpp
@@ -38,9 +41,12 @@ else()
         authorgram/ag_bookmarks_ui.cpp
         authorgram/ag_crypto_media.cpp
         authorgram/ag_crypto_ui.cpp
+        authorgram/ag_feed_channels_box.cpp
         authorgram/ag_feed_model.cpp
         authorgram/ag_feed_ui.cpp
+        authorgram/ag_glass_ui.cpp
         authorgram/ag_lyrics_ui.cpp
+        authorgram/ag_popup_menu.cpp
         authorgram/ag_support_ui.cpp
         authorgram/ag_virustotal_ui.cpp
         authorgram/ag_voice_store.cpp

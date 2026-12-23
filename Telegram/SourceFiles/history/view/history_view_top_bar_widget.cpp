@@ -5,6 +5,8 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
+#include "authorgram/hooks/interface/modern_glass.h"
+#include "authorgram/hooks/menu/scrollable_popup.h"
 #include "history/view/history_view_top_bar_widget.h"
 #include "authorgram/ag_crypto_ui.h"
 #include "authorgram/hooks/online.h"
@@ -380,11 +382,12 @@ bool TopBarWidget::createMenu(
 	if (!_activeChat.key || _menu) {
 		return false;
 	}
-	_menu = base::make_unique_q<Ui::PopupMenu>(
+	_menu = AuthorGram::Menu::CreateScrollablePopupMenu(
 		this,
 		withIcons
 			? st::popupMenuExpandedSeparator
-			: st::defaultPopupMenu);
+			: st::defaultPopupMenu,
+		64);
 	_menu->setDestroyedCallback([
 			weak = base::make_weak(this),
 			menu = _menu.get()] {
@@ -552,7 +555,9 @@ void TopBarWidget::paintEvent(QPaintEvent *e) {
 		: -st::topBarHeight;
 	const auto slidingTop = std::max(selectedButtonsTop, searchFieldTop);
 
-	p.fillRect(QRect(0, 0, width(), st::topBarHeight), st::topBarBg);
+	if (!AuthorGram::Interface::PaintGlassTopBar(p, this, _controller)) {
+		p.fillRect(QRect(0, 0, width(), st::topBarHeight), st::topBarBg);
+	}
 	if (slidingTop < 0) {
 		p.translate(0, slidingTop + st::topBarHeight);
 		paintTopBar(p);

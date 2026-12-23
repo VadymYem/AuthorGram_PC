@@ -1,6 +1,7 @@
 #include "authorgram/hooks/app.h"
 
 #include "authorgram/ext_host.h"
+#include "authorgram/hooks/interface/modern_glass.h"
 #include "authorgram/app/channel_prompt.h"
 #include "authorgram/app/modules.h"
 #include "core/application.h"
@@ -8,6 +9,7 @@
 #include "main/main_domain.h"
 #include "main/main_session.h"
 #include "settings.h"
+#include "window/window_session_controller.h"
 
 #include <set>
 
@@ -42,6 +44,7 @@ void TrackAccounts() {
 } // namespace
 
 void OnWindowStarted(gsl::not_null<Window::SessionController*> window) {
+	AuthorGram::Interface::SetModernGlassActiveSession(&window->session());
 	for (const auto &module : App::Modules()) {
 		if (module.windowStarted) {
 			module.windowStarted(window);

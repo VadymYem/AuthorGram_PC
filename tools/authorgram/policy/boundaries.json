@@ -434,6 +434,7 @@
         "authorgram/ag_badges_ui.h",
         "authorgram/ag_feed_model.h",
         "authorgram/ag_feed_ui.h",
+        "authorgram/ag_glass_ui.h",
         "authorgram/ag_support_ui.h",
         "authorgram/ag_virustotal_ui.h",
         "authorgram/ag_voice_store.h",
