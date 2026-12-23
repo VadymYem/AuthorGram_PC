@@ -7,7 +7,7 @@
 #include "core/file_location.h"
 #include "data/data_chat_participant_status.h"
 #include "data/data_peer.h"
-#include "data/data_reply_to.h"
+#include "data/data_msg_id.h"
 #include "data/data_session.h"
 #include "ffmpeg/ffmpeg_bytes_io_wrap.h"
 #include "ffmpeg/ffmpeg_utility.h"
@@ -76,7 +76,8 @@ struct TranscodeVoiceResult {
 	using namespace FFmpeg;
 	auto result = TranscodeVoiceResult();
 
-	auto readWrap = ReadFileWrap{ .file = QFile(path) };
+	ReadFileWrap readWrap;
+	readWrap.file.setFileName(path);
 	if (!readWrap.file.open(QIODevice::ReadOnly)) {
 		return result;
 	}
@@ -116,7 +117,7 @@ struct TranscodeVoiceResult {
 		nullptr,
 		&WriteBytesWrap::Write,
 		&WriteBytesWrap::Seek,
-		"opus");
+		QByteArray("opus"));
 	if (!output) {
 		return result;
 	}
@@ -134,7 +135,7 @@ struct TranscodeVoiceResult {
 	}
 	encoder->sample_fmt = AV_SAMPLE_FMT_FLTP;
 	encoder->bit_rate = kVoiceBitrate;
-	encoder->ch_layout = AV_CHANNEL_LAYOUT_MONO;
+	av_channel_layout_default(&encoder->ch_layout, 1);
 	encoder->sample_rate = kVoiceSampleRate;
 	encoder->time_base = AVRational{ 1, kVoiceSampleRate };
 	if (output->oformat->flags & AVFMT_GLOBALHEADER) {
@@ -151,7 +152,8 @@ struct TranscodeVoiceResult {
 		return result;
 	}
 
-	auto dstLayout = AVChannelLayout(AV_CHANNEL_LAYOUT_MONO);
+	auto dstLayout = AVChannelLayout();
+	av_channel_layout_default(&dstLayout, 1);
 	auto srcLayout = AVChannelLayout();
 	if (decoder->ch_layout.nb_channels > 0) {
 		av_channel_layout_copy(&srcLayout, &decoder->ch_layout);
@@ -166,6 +168,7 @@ struct TranscodeVoiceResult {
 		AV_SAMPLE_FMT_FLTP,
 		kVoiceSampleRate);
 	av_channel_layout_uninit(&srcLayout);
+	av_channel_layout_uninit(&dstLayout);
 	if (!swr) {
 		return result;
 	}
@@ -180,7 +183,7 @@ struct TranscodeVoiceResult {
 		return result;
 	}
 	encFrame->format = AV_SAMPLE_FMT_FLTP;
-	encFrame->ch_layout = AV_CHANNEL_LAYOUT_MONO;
+	av_channel_layout_default(&encFrame->ch_layout, 1);
 	encFrame->sample_rate = kVoiceSampleRate;
 	encFrame->nb_samples = frameSize;
 	if (av_frame_get_buffer(encFrame.get(), 0) < 0) {
@@ -331,7 +334,7 @@ struct TranscodeVoiceResult {
 	return cWorkingDir() + u"tdata/authorgram/media_prefs.json"_q;
 }
 
-bool &AlwaysHdCache(bool *loaded = nullptr) {
+bool &AlwaysHdCache() {
 	static bool value = false;
 	static bool isLoaded = false;
 	if (!isLoaded) {
@@ -343,9 +346,6 @@ bool &AlwaysHdCache(bool *loaded = nullptr) {
 				value = doc.object().value(u"alwaysHdPhotos"_q).toBool(false);
 			}
 		}
-	}
-	if (loaded) {
-		*loaded = isLoaded;
 	}
 	return value;
 }

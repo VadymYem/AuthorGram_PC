@@ -15,8 +15,8 @@
 #include "main/main_session.h"
 #include "window/window_session_controller.h"
 
+#include "base/flat_set.h"
 #include <QtCore/QPointer>
-#include <QtCore/QSet>
 
 #include <algorithm>
 #include <memory>
@@ -96,7 +96,7 @@ std::vector<FullMsgId> CollectServerlessFeedIds(
 		std::max(maxPosts, 1));
 	const auto needle = query.trimmed().toLower();
 	auto result = std::vector<FullMsgId>();
-	auto seen = QSet<FullMsgId>();
+	auto seen = base::flat_set<FullMsgId>();
 	result.reserve(posts.size());
 	auto &owner = session->data();
 	auto &groups = owner.groups();

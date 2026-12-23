@@ -578,7 +578,7 @@ NewsSection::NewsSection(
 			&controller->session());
 		_lists.resize(tabs.size());
 		_categoryIds.reserve(tabs.size());
-		auto stripTabs = std::vector<Info::Profile::TabsStrip::Tab>();
+		auto stripTabs = std::vector<Info::Profile::StripTab>();
 		stripTabs.reserve(tabs.size());
 		for (auto i = 0; i != int(tabs.size()); ++i) {
 			_categoryIds.push_back(tabs[i].id);
