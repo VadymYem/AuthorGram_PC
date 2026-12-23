@@ -8,6 +8,7 @@
 #include "main/main_domain.h"
 #include "main/main_session.h"
 #include "settings.h"
+#include "window/window_session_controller.h"
 
 #include <set>
 

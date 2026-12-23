@@ -23,8 +23,12 @@
 #include "ui/text/text_utilities.h"
 #include "ui/widgets/labels.h"
 
+#include <crl/crl_on_main.h>
+
 #include <QtCore/QFile>
 #include <QtCore/QJsonDocument>
+#include <QtCore/QPointer>
+#include <QtNetwork/QNetworkReply>
 
 #include <map>
 #include <memory>
@@ -154,6 +158,11 @@ ExternalTranscriptions::ExternalTranscriptions(
 		clear();
 		ViewRefresher::Refresh(_session->data());
 	}, _lifetime);
+	AuthorGram::VoiceStore::Changes() | rpl::on_next([=] {
+		_selected = TranscriptionServiceSelected();
+		clear();
+		ViewRefresher::Refresh(_session->data());
+	}, _lifetime);
 }
 
 ExternalTranscriptions &ExternalTranscriptions::For(
@@ -177,7 +186,7 @@ const Api::Transcribes::Entry *ExternalTranscriptions::find(
 	const auto media = item->media();
 	const auto document = media ? media->document() : nullptr;
 	return (i != end(_entries)
-		&& _selected
+		&& selected()
 		&& document
 		&& !media->ttlSeconds()
 		&& document->id == i->second.documentId)
@@ -408,18 +417,29 @@ void ShowCustomTranscription(
 			}
 
 			ServiceRequest request;
+			QPointer<QNetworkReply> voiceReply;
 			std::shared_ptr<Data::DocumentMedia> media;
 			QString result;
 			bool loading = false;
+			bool waitingDownload = false;
 		};
 		box->setTitle(tr::lng_authorgram_service_transcription());
 		const auto state = box->lifetime().make_state<State>(session);
 		state->media = currentDocument->createMediaView();
+		box->lifetime().add([state] {
+			if (state->voiceReply) {
+				state->voiceReply->abort();
+				state->voiceReply = nullptr;
+			}
+			state->request.cancel();
+		});
 		const auto providerName = useVoiceStore
-			? u"AuthorGram Voice AI"_q
+			? AuthorGram::VoiceStore::ActiveProviderLabel()
 			: service->name;
 		const auto endpointText = useVoiceStore
-			? u"Cloudflare / Gemini / OpenAI"_q
+			? QString::fromStdString(
+				AuthorGram::Voice::ProviderDisplayName(
+					AuthorGram::VoiceStore::Load()))
 			: ServiceEndpoint(*service).toDisplayString();
 		box->addRow(object_ptr<Ui::FlatLabel>(
 			box,
@@ -435,7 +455,7 @@ void ShowCustomTranscription(
 			box,
 			tr::lng_authorgram_transcribe_cache_about(),
 			st::boxLabel));
-		box->addButton(tr::lng_authorgram_transcribe_start(), [=] {
+		const auto startTranscribe = crl::guard(box, [=] {
 			if (state->loading) {
 				return;
 			}
@@ -461,19 +481,24 @@ void ShowCustomTranscription(
 			}
 			auto bytes = ReadAudio(document, state->media);
 			if (bytes.isEmpty()) {
-				document->save(item->fullId(), QString());
+				state->waitingDownload = true;
+				if (!document->loading()) {
+					document->save(item->fullId(), QString());
+				}
 				label->setText(tr::lng_authorgram_transcribe_download(tr::now));
 				return;
 			}
+			state->waitingDownload = false;
 			const auto generation = ExternalTranscriptions::For(
 				session).generation(document->isVideoMessage());
 			state->loading = true;
 			label->setText(tr::lng_contacts_loading(tr::now));
 			if (useVoiceStore) {
-				AuthorGram::VoiceStore::TranscribeAudio(
+				state->voiceReply = AuthorGram::VoiceStore::TranscribeAudio(
 					bytes,
 					document->mimeString(),
 					crl::guard(box, [=](std::optional<QString> text, QString error) {
+						state->voiceReply = nullptr;
 						state->loading = false;
 						if (!text || text->isEmpty()) {
 							label->setText(error.isEmpty()
@@ -515,6 +540,19 @@ void ShowCustomTranscription(
 					label->setText(state->result);
 				}));
 		});
+		session->data().documentLoadProgress(
+		) | rpl::filter([=](not_null<DocumentData*> doc) {
+			return doc->id == documentId;
+		}) | rpl::on_next([=](not_null<DocumentData*> doc) {
+			if (!state->waitingDownload || state->loading) {
+				return;
+			}
+			const auto bytes = ReadAudio(doc, state->media);
+			if (!bytes.isEmpty()) {
+				startTranscribe();
+			}
+		}, box->lifetime());
+		box->addButton(tr::lng_authorgram_transcribe_start(), startTranscribe);
 		box->addButton(tr::lng_context_copy_text(), [=] {
 			const auto item = show->session().data().message(id);
 			const auto media = item ? item->media() : nullptr;
@@ -525,12 +563,22 @@ void ShowCustomTranscription(
 				&& show->session().api().transcribes().entry(item).result
 					== state->result) {
 				TextUtilities::SetClipboardText(TextForMimeData::Simple(state->result));
+				box->showToast(tr::lng_text_copied(tr::now));
+			} else if (state->result.isEmpty()) {
+				box->showToast(tr::lng_authorgram_transcribe_missing(tr::now));
 			}
 		});
 		box->addButton(tr::lng_cancel(), [=] {
+			if (state->voiceReply) {
+				state->voiceReply->abort();
+				state->voiceReply = nullptr;
+			}
 			state->request.cancel();
 			box->closeBox();
 		});
+		if (!manage && state->result.isEmpty()) {
+			crl::on_main(box, startTranscribe);
+		}
 	}));
 }
 

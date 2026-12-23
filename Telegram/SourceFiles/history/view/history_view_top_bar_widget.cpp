@@ -5,6 +5,7 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
+#include "authorgram/hooks/menu/scrollable_popup.h"
 #include "history/view/history_view_top_bar_widget.h"
 #include "authorgram/ag_crypto_ui.h"
 #include "authorgram/hooks/online.h"
@@ -380,11 +381,12 @@ bool TopBarWidget::createMenu(
 	if (!_activeChat.key || _menu) {
 		return false;
 	}
-	_menu = base::make_unique_q<Ui::PopupMenu>(
+	_menu = AuthorGram::Menu::CreateScrollablePopupMenu(
 		this,
 		withIcons
 			? st::popupMenuExpandedSeparator
-			: st::defaultPopupMenu);
+			: st::defaultPopupMenu,
+		64);
 	_menu->setDestroyedCallback([
 			weak = base::make_weak(this),
 			menu = _menu.get()] {

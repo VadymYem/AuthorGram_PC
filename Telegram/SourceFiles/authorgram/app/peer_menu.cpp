@@ -222,9 +222,12 @@ void FillHistoryMenu(
 	}
 	if (!topic) {
 		AuthorGram::ExtUi::FillExtraPeerMenu(addAction, controller, peer);
-		addAction(tr::lng_authorgram_crypto_menu(tr::now), [=] {
-			AuthorGram::CryptoUi::ShowChatEncryptionBox(controller, peer);
-		}, &st::menuIconLock);
+		if (!AuthorGram::Ext::IsSpyDisabledForPeer(
+				AuthorGram::CryptoUi::DialogIdForPeer(peer))) {
+			addAction(tr::lng_authorgram_crypto_menu(tr::now), [=] {
+				AuthorGram::CryptoUi::ShowChatEncryptionBox(controller, peer);
+			}, &st::menuIconLock);
+		}
 		addAction(tr::lng_authorgram_bookmarks_title(tr::now), [=] {
 			AuthorGram::Bookmarks::ShowBookmarksBox(controller, peer);
 		}, &st::menuIconFave);

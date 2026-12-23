@@ -14,6 +14,7 @@
 #include "authorgram/settings/page.h"
 #include "authorgram/settings/rows.h"
 #include "lang/lang_keys.h"
+#include "main/main_session.h"
 #include "settings/settings_builder.h"
 #include "settings/settings_common_session.h"
 #include "ui/layers/generic_box.h"

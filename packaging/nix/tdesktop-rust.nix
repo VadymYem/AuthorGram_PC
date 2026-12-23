@@ -88,7 +88,7 @@ let
 in
 stdenv.mkDerivation {
   pname = "tdesktop-rust";
-  version = "7.5.0";
+  version = "7.6.2";
   dontUnpack = true;
   dontConfigure = true;
   nativeBuildInputs = [

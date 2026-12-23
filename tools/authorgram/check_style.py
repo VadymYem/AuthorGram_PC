@@ -32,7 +32,6 @@ TEXT_PATTERNS = (
     "lib/xdg/top.authorche.AuthorGram.*",
     "BRANDING.md",
     "README.md",
-    "crowdin.yml",
 )
 SKIPPED = re.compile(r"(^|/)(gen|__pycache__|\.venv|node_modules)/")
 BINARY = {".png", ".ico", ".icns", ".svg", ".lock"}

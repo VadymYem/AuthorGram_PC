@@ -202,7 +202,7 @@ void AddBenefitsTable(not_null<Ui::GenericBox*> box) {
 		{ tr::lng_authorgram_support_cap_adv_qr, false, true, true },
 		{ tr::lng_authorgram_support_cap_virustotal, false, true, true },
 		{ tr::lng_authorgram_support_cap_encryption, false, true, true },
-		{ tr::lng_authorgram_support_cap_adv_filters, false, true, true },
+		{ tr::lng_authorgram_support_cap_adv_filters, false, false, true },
 		{ tr::lng_authorgram_support_cap_privacy_pro, false, false, true },
 	}};
 

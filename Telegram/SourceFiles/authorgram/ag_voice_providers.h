@@ -39,6 +39,7 @@ struct RequestSpec {
 
 [[nodiscard]] bool HasAiCredentials(const VoiceConfig &cfg);
 [[nodiscard]] Provider ResolveEffectiveProvider(const VoiceConfig &cfg);
+[[nodiscard]] std::string ProviderDisplayName(const VoiceConfig &cfg);
 [[nodiscard]] bool ShouldUseExternalAi(const VoiceConfig &cfg);
 [[nodiscard]] std::optional<RequestSpec> BuildRequestSpec(
     const VoiceConfig &cfg,

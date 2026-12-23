@@ -42,7 +42,7 @@ if have shellcheck "the shell script lint"; then
 		| xargs -0 shellcheck
 fi
 git ls-files -z '.github/workflows/authorgram-*.yml' 'packaging/**/*.yml' 'packaging/**/*.yaml' \
-	crowdin.yml tools/authorgram/yamllint.yml tools/authorgram/zizmor.yml \
+	tools/authorgram/yamllint.yml tools/authorgram/zizmor.yml \
 	| xargs -0 uvx --quiet yamllint@1.37.1 --strict -c tools/authorgram/yamllint.yml
 if have npx "the documentation lint"; then
 	npx --yes markdownlint-cli2@0.19.1 --config tools/authorgram/authorgram.markdownlint-cli2.jsonc \

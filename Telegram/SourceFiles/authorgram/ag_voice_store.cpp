@@ -1,5 +1,6 @@
 #include "authorgram/ag_voice_store.h"
 
+#include "authorgram/adapters/qtnetwork/manager.h"
 #include "core/application.h"
 #include "data/data_session.h"
 #include "lang/lang_keys.h"
@@ -21,8 +22,11 @@
 #include "styles/style_settings.h"
 #include "styles/style_widgets.h"
 
+#include <rpl/event_stream.h>
+
 #include <QtCore/QDir>
 #include <QtCore/QFile>
+#include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
 #include <QtNetwork/QNetworkAccessManager>
@@ -38,9 +42,97 @@ constexpr auto kVoiceTimeoutMs = 60000;
 	return cWorkingDir() + u"tdata/authorgram/voice_providers.json"_q;
 }
 
-[[nodiscard]] QNetworkAccessManager &Manager() {
-	static QNetworkAccessManager mgr;
-	return mgr;
+rpl::event_stream<> &ChangesStream() {
+	static rpl::event_stream<> stream;
+	return stream;
+}
+
+[[nodiscard]] QString ExtractErrorDetail(const QByteArray &body) {
+	const auto doc = QJsonDocument::fromJson(body);
+	if (!doc.isObject()) {
+		return QString();
+	}
+	const auto root = doc.object();
+	if (const auto err = root.value(u"error"_q); err.isObject()) {
+		const auto msg = err.toObject().value(u"message"_q).toString().trimmed();
+		if (!msg.isEmpty()) {
+			return msg.left(160);
+		}
+	} else if (err.isString()) {
+		return err.toString().trimmed().left(160);
+	}
+	const auto errors = root.value(u"errors"_q).toArray();
+	if (!errors.isEmpty() && errors.first().isObject()) {
+		const auto msg = errors.first().toObject().value(u"message"_q).toString().trimmed();
+		if (!msg.isEmpty()) {
+			return msg.left(160);
+		}
+	}
+	return QString();
+}
+
+[[nodiscard]] std::optional<QString> ParseJsonTranscript(
+		Voice::Provider provider,
+		const QByteArray &body) {
+	const auto doc = QJsonDocument::fromJson(body);
+	if (doc.isObject()) {
+		const auto root = doc.object();
+		if (provider == Voice::Provider::Cloudflare || provider == Voice::Provider::Auto) {
+			if (const auto res = root.value(u"result"_q); res.isObject()) {
+				const auto txt = res.toObject().value(u"text"_q).toString().trimmed();
+				if (!txt.isEmpty()) {
+					return txt;
+				}
+			}
+			const auto txt = root.value(u"text"_q).toString().trimmed();
+			if (!txt.isEmpty()) {
+				return txt;
+			}
+		}
+		if (provider == Voice::Provider::Gemini || provider == Voice::Provider::Auto) {
+			const auto candidates = root.value(u"candidates"_q).toArray();
+			for (const auto &c : candidates) {
+				const auto parts = c.toObject()
+					.value(u"content"_q).toObject()
+					.value(u"parts"_q).toArray();
+				QStringList collected;
+				for (const auto &p : parts) {
+					const auto po = p.toObject();
+					if (po.value(u"thought"_q).toBool()) {
+						continue;
+					}
+					const auto t = po.value(u"text"_q).toString().trimmed();
+					if (!t.isEmpty()) {
+						collected.push_back(t);
+					}
+				}
+				if (!collected.isEmpty()) {
+					return collected.join(u"\n"_q);
+				}
+			}
+		}
+		if (provider == Voice::Provider::OpenAi || provider == Voice::Provider::Auto) {
+			const auto txt = root.value(u"text"_q).toString().trimmed();
+			if (!txt.isEmpty()) {
+				return txt;
+			}
+			const auto choices = root.value(u"choices"_q).toArray();
+			if (!choices.isEmpty()) {
+				const auto msg = choices.first().toObject()
+					.value(u"message"_q).toObject()
+					.value(u"content"_q).toString().trimmed();
+				if (!msg.isEmpty()) {
+					return msg;
+				}
+			}
+		}
+	}
+	if (const auto parsed = Voice::ParseTranscriptResponse(
+			provider,
+			std::string(body.constData(), size_t(body.size())))) {
+		return QString::fromUtf8(parsed->data(), int(parsed->size()));
+	}
+	return std::nullopt;
 }
 
 } // namespace
@@ -84,6 +176,7 @@ void Save(const Voice::VoiceConfig &cfg) {
 	if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
 		f.write(QJsonDocument(obj).toJson(QJsonDocument::Compact));
 	}
+	ChangesStream().fire({});
 }
 
 void ApplyFromImport(const Ext::ImportedSettings &imported) {
@@ -111,7 +204,15 @@ bool HasConfiguredProvider() {
 	return Voice::ShouldUseExternalAi(Load());
 }
 
-void TranscribeAudio(
+QString ActiveProviderLabel() {
+	return QString::fromStdString(Voice::ProviderDisplayName(Load()));
+}
+
+rpl::producer<> Changes() {
+	return ChangesStream().events();
+}
+
+QPointer<QNetworkReply> TranscribeAudio(
 		const QByteArray &bytes,
 		const QString &mimeType,
 		Fn<void(std::optional<QString> text, QString error)> done) {
@@ -122,7 +223,7 @@ void TranscribeAudio(
 	const auto spec = Voice::BuildRequestSpec(cfg, vec, mimeType.toStdString());
 	if (!spec) {
 		done(std::nullopt, tr::lng_authorgram_service_invalid(tr::now));
-		return;
+		return nullptr;
 	}
 	QNetworkRequest req(QUrl(QString::fromStdString(spec->url)));
 	req.setTransferTimeout(kVoiceTimeoutMs);
@@ -131,25 +232,42 @@ void TranscribeAudio(
 		req.setRawHeader(QByteArray::fromStdString(k), QByteArray::fromStdString(v));
 	}
 	const auto body = QByteArray::fromStdString(spec->body);
-	const auto reply = Manager().post(req, body);
+	const auto reply = AuthorGram::Adapters::SharedNetwork().post(req, body);
 	const auto provider = spec->effectiveProvider;
 	QObject::connect(reply, &QNetworkReply::finished, reply, [reply, provider, done = std::move(done)] {
 		const auto status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
 		const auto respBody = reply->read(2 * 1024 * 1024);
 		const auto netErr = reply->error();
+		const auto errString = reply->errorString();
 		reply->deleteLater();
-		if (netErr != QNetworkReply::NoError || status < 200 || status >= 300) {
-			done(std::nullopt, tr::lng_authorgram_service_http_error(tr::now, lt_code, QString::number(status)));
+		if (netErr == QNetworkReply::OperationCanceledError) {
 			return;
 		}
-		if (const auto parsed = Voice::ParseTranscriptResponse(
-				provider,
-				std::string(respBody.constData(), size_t(respBody.size())))) {
-			done(QString::fromUtf8(parsed->data(), int(parsed->size())), QString());
+		if (netErr != QNetworkReply::NoError || status < 200 || status >= 300) {
+			const auto detail = ExtractErrorDetail(respBody);
+			if (status > 0) {
+				auto msg = tr::lng_authorgram_service_http_error(
+					tr::now,
+					lt_code,
+					QString::number(status));
+				if (!detail.isEmpty()) {
+					msg += u": "_q + detail;
+				}
+				done(std::nullopt, msg);
+			} else {
+				done(std::nullopt, errString.isEmpty()
+					? tr::lng_authorgram_service_response_error(tr::now)
+					: errString);
+			}
+			return;
+		}
+		if (const auto parsed = ParseJsonTranscript(provider, respBody)) {
+			done(parsed, QString());
 		} else {
 			done(std::nullopt, tr::lng_authorgram_service_response_error(tr::now));
 		}
 	});
+	return QPointer<QNetworkReply>(reply);
 }
 
 void ShowVoiceConfigBox(Window::SessionController *controller) {
@@ -158,28 +276,31 @@ void ShowVoiceConfigBox(Window::SessionController *controller) {
 	}
 	const auto cfg = Load();
 	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
-		box->setTitle(tr::lng_authorgram_ag_voice_title());
+		box->setTitle(tr::lng_authorgram_voice_config_title());
 		const auto group = std::make_shared<Ui::RadiobuttonGroup>(int(cfg.selected));
 		const auto addRadio = [&](int v, QString label) {
 			box->addRow(object_ptr<Ui::Radiobutton>(
 				box, group, v, label, st::settingsSendType), st::settingsSendTypePadding);
 		};
-		addRadio(0, u"Auto (Cloudflare → Gemini → OpenAI → Telegram)"_q);
-		addRadio(1, u"Telegram Premium"_q);
-		addRadio(5, u"Telegram Local AI (On-Device)"_q);
-		addRadio(2, u"Cloudflare Workers AI (Whisper)"_q);
-		addRadio(3, u"Google Gemini"_q);
-		addRadio(4, u"OpenAI-compatible STT"_q);
+		addRadio(0, tr::lng_authorgram_voice_provider_auto(tr::now));
+		addRadio(1, tr::lng_authorgram_voice_provider_telegram(tr::now));
+		addRadio(5, tr::lng_authorgram_voice_provider_local(tr::now));
+		addRadio(2, tr::lng_authorgram_voice_provider_cloudflare(tr::now));
+		addRadio(3, tr::lng_authorgram_voice_provider_gemini(tr::now));
+		addRadio(4, tr::lng_authorgram_voice_provider_openai(tr::now));
 
 		const auto localModelLang = std::make_shared<QString>(
 			QString::fromStdString(cfg.localModelLang));
 		const auto localModelLabel = [=](const QString &code) {
 			if (code.isEmpty()) {
-				return u"Local AI Model: Auto (Detect language)"_q;
+				return tr::lng_authorgram_voice_local_auto(tr::now);
 			}
 			const auto name = Speech::LanguageName(code);
-			return u"Local AI Model: %1 (%2)"_q.arg(
+			return tr::lng_authorgram_voice_local_lang(
+				tr::now,
+				lt_name,
 				name.isEmpty() ? code : name,
+				lt_code,
 				code);
 		};
 		const auto localModelBtn = box->addRow(
@@ -191,7 +312,7 @@ void ShowVoiceConfigBox(Window::SessionController *controller) {
 		localModelBtn->setTextTransform(Ui::RoundButtonTextTransform::NoTransform);
 		localModelBtn->setClickedCallback([=] {
 			controller->show(Box([=](not_null<Ui::GenericBox*> pickBox) {
-				pickBox->setTitle(u"Telegram Local AI Model"_q);
+				pickBox->setTitle(tr::lng_authorgram_voice_local_title());
 				const auto langGroup = std::make_shared<Ui::RadiobuttonGroup>(0);
 				auto options = std::vector<QString>{ QString() };
 				const auto &catalog = Core::App().speechCatalog();
@@ -213,7 +334,7 @@ void ShowVoiceConfigBox(Window::SessionController *controller) {
 						langGroup->setValue(i);
 					}
 					QString text = code.isEmpty()
-						? u"Auto (Detect language)"_q
+						? tr::lng_authorgram_voice_local_auto_option(tr::now)
 						: u"%1 (%2)"_q.arg(
 							Speech::LanguageName(code).isEmpty()
 								? code
@@ -222,7 +343,7 @@ void ShowVoiceConfigBox(Window::SessionController *controller) {
 					if (!code.isEmpty()) {
 						if (const auto model = catalog.model(code)) {
 							if (catalog.store().downloaded(model->key)) {
-								text += u" · downloaded"_q;
+								text += u" · "_q + tr::lng_authorgram_voice_local_downloaded(tr::now);
 							}
 						}
 					}
@@ -266,7 +387,7 @@ void ShowVoiceConfigBox(Window::SessionController *controller) {
 			box, st::defaultInputField, rpl::single(u"OpenAI API Key"_q),
 			QString::fromStdString(cfg.openAiKey)));
 		const auto oaiModel = box->addRow(object_ptr<Ui::InputField>(
-			box, st::defaultInputField, rpl::single(u"OpenAI Model"_q),
+			box, st::defaultInputField, rpl::single(u"OpenAI Model (whisper-1)"_q),
 			QString::fromStdString(cfg.openAiModel)));
 
 		box->addButton(tr::lng_settings_save(), [=] {
