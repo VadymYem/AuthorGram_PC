@@ -401,34 +401,49 @@ std::vector<AvailableChannelEntry> EnumerateAvailableChannels(
 		}
 	}
 	const auto cfg = LoadFeedConfig(session->userId().bare);
-	for (auto it = cfg.publicChannelUsernames.constBegin();
-		it != cfg.publicChannelUsernames.constEnd();
-		++it) {
-		const auto bare = it.key();
-		if (seen.contains(bare)) {
-			continue;
+	const auto addUnsubscribed = [&](uint64 bare, const QString &fallbackUsername) {
+		if (bare == 0 || seen.contains(bare)) {
+			return;
 		}
 		seen.insert(bare);
 		const auto peerId = peerFromChannel(ChannelId(bare));
-		if (const auto ch = session->data().peerLoaded(peerId)
-			? session->data().peerLoaded(peerId)->asChannel()
-			: nullptr) {
+		const auto loaded = session->data().peerLoaded(peerId);
+		if (const auto ch = loaded ? loaded->asChannel() : nullptr) {
 			result.push_back({
 				.bare = bare,
 				.title = ch->name(),
-				.username = ch->username().isEmpty() ? it.value() : ch->username(),
+				.username = ch->username().isEmpty() ? fallbackUsername : ch->username(),
 				.subscribers = ch->membersCount(),
 				.archived = false,
+				.isPublicUnsubscribed = true,
+			});
+		} else if (!fallbackUsername.isEmpty()) {
+			result.push_back({
+				.bare = bare,
+				.title = u"@%1"_q.arg(fallbackUsername),
+				.username = fallbackUsername,
+				.subscribers = 0,
+				.archived = false,
+				.isPublicUnsubscribed = true,
 			});
 		} else {
 			result.push_back({
 				.bare = bare,
-				.title = u"@%1"_q.arg(it.value()),
-				.username = it.value(),
+				.title = u"Channel #%1"_q.arg(bare),
+				.username = QString(),
 				.subscribers = 0,
 				.archived = false,
+				.isPublicUnsubscribed = true,
 			});
 		}
+	};
+	for (auto it = cfg.publicChannelUsernames.constBegin();
+		it != cfg.publicChannelUsernames.constEnd();
+		++it) {
+		addUnsubscribed(it.key(), it.value());
+	}
+	for (const auto bare : cfg.selectedChannels) {
+		addUnsubscribed(bare, cfg.publicChannelUsernames.value(bare));
 	}
 	return result;
 }
@@ -637,6 +652,7 @@ void FeedBackfillController::syncChannels(
 
 void FeedBackfillController::pumpQueue() {
 	const auto guard = QPointer<FeedBackfillController>(this);
+	const auto cfg = LoadFeedConfig(_session->userId().bare);
 	while (int(_activeRequests.size()) < kBatchConcurrency && !_pendingChannels.empty()) {
 		const auto bare = _pendingChannels.front();
 		_pendingChannels.erase(_pendingChannels.begin());
@@ -644,6 +660,41 @@ void FeedBackfillController::pumpQueue() {
 		const auto peerId = peerFromChannel(ChannelId(bare));
 		const auto peer = _session->data().peerLoaded(peerId);
 		if (!peer || !peer->isChannel()) {
+			const auto username = cfg.publicChannelUsernames.value(bare).trimmed();
+			if (username.isEmpty()) {
+				continue;
+			}
+			const auto resolveReq = _session->api().request(MTPcontacts_ResolveUsername(
+				MTP_flags(0),
+				MTP_string(username),
+				MTP_string()
+			)).done([guard, bare](
+					const MTPcontacts_ResolvedPeer &result,
+					mtpRequestId rid) {
+				const auto self = guard.data();
+				if (!self) {
+					return;
+				}
+				self->_activeRequests.remove(int(rid));
+				const auto &data = result.c_contacts_resolvedPeer();
+				self->_session->data().processUsers(data.vusers());
+				self->_session->data().processChats(data.vchats());
+				if (const auto resolved = self->_session->data().peerLoaded(
+						peerFromChannel(ChannelId(bare)))) {
+					if (resolved->isChannel()) {
+						self->_pendingChannels.insert(self->_pendingChannels.begin(), bare);
+					}
+				}
+				self->pumpQueue();
+			}).fail([guard](const MTP::Error &, mtpRequestId rid) {
+				const auto self = guard.data();
+				if (!self) {
+					return;
+				}
+				self->_activeRequests.remove(int(rid));
+				self->pumpQueue();
+			}).send();
+			_activeRequests.insert(int(resolveReq), bare);
 			continue;
 		}
 		MsgId offsetId = 0;

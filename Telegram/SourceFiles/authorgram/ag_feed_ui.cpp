@@ -2,6 +2,7 @@
 
 #include "apiwrap.h"
 #include "authorgram/ag_badges_ui.h"
+#include "authorgram/ag_feed_channels_box.h"
 #include "authorgram/ag_feed_model.h"
 #include "data/data_channel.h"
 #include "data/data_document.h"
@@ -52,216 +53,6 @@
 
 namespace AuthorGram::Feed {
 namespace {
-
-void ShowFeedChannelsBoxImpl(
-		Window::SessionController *controller,
-		Fn<void()> onSaved) {
-	if (!controller) {
-		return;
-	}
-	const auto session = &controller->session();
-	auto initial = LoadFeedConfig(session->userId().bare);
-	const auto selectedSet = std::make_shared<std::set<uint64>>(
-		initial.selectedChannels.begin(),
-		initial.selectedChannels.end());
-	const auto includeArchived = std::make_shared<bool>(initial.includeArchived);
-	const auto keepUnsubscribed = std::make_shared<bool>(initial.keepUnsubscribedPublic);
-	const auto hideFromChatList = std::make_shared<bool>(initial.hideChannelsFromChatList);
-	const auto publicUsernames = std::make_shared<QMap<uint64, QString>>(
-		initial.publicChannelUsernames);
-
-	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
-		box->setWidth(st::boxWideWidth);
-		box->setTitle(tr::lng_authorgram_feed_channels());
-		box->addRow(object_ptr<Ui::FlatLabel>(
-			box,
-			tr::lng_authorgram_feed_channels_about(),
-			st::boxLabel));
-		Ui::AddSkip(box->verticalLayout(), 6);
-
-		const auto searchField = box->addRow(object_ptr<Ui::InputField>(
-			box,
-			st::defaultInputField,
-			tr::lng_dlg_filter()));
-		Ui::AddSkip(box->verticalLayout(), 4);
-
-		const auto publicField = box->addRow(object_ptr<Ui::InputField>(
-			box,
-			st::defaultInputField,
-			rpl::single(u"@channel_username or t.me/channel"_q)));
-		const auto addPublicBtn = box->addRow(object_ptr<Ui::RoundButton>(
-			box,
-			rpl::single(u"Add public channel (no subscribe)"_q),
-			st::defaultBoxButton));
-		addPublicBtn->setTextTransform(Ui::RoundButtonTextTransform::NoTransform);
-		Ui::AddSkip(box->verticalLayout(), 4);
-
-		const auto archivedCheck = box->addRow(object_ptr<Ui::Checkbox>(
-			box,
-			tr::lng_authorgram_feed_include_archived(tr::now),
-			*includeArchived,
-			st::defaultBoxCheckbox));
-		const auto keepUnsubCheck = box->addRow(object_ptr<Ui::Checkbox>(
-			box,
-			u"Keep public channels without subscribing"_q,
-			*keepUnsubscribed,
-			st::defaultBoxCheckbox));
-		const auto hideListCheck = box->addRow(object_ptr<Ui::Checkbox>(
-			box,
-			u"Hide feed channels from chat list"_q,
-			*hideFromChatList,
-			st::defaultBoxCheckbox));
-		Ui::AddSkip(box->verticalLayout(), 6);
-
-		const auto listWrap = box->addRow(object_ptr<Ui::VerticalLayout>(box));
-		const auto rebuildList = [=] {
-			while (listWrap->count() > 0) {
-				delete listWrap->widgetAt(0);
-			}
-			const auto query = searchField->getLastText().trimmed().toLower();
-			const auto all = EnumerateAvailableChannels(session, *includeArchived);
-			auto seenBare = std::set<uint64>();
-			int shown = 0;
-			const auto addEntryRow = [&](const AvailableChannelEntry &entry) {
-				if (!query.isEmpty()
-					&& !entry.title.toLower().contains(query)
-					&& !entry.username.toLower().contains(query)) {
-					return;
-				}
-				auto label = entry.title;
-				if (entry.archived) {
-					label += u" · "_q + tr::lng_archived_name(tr::now);
-				} else if (publicUsernames->contains(entry.bare) && entry.subscribers == 0) {
-					label += u" · public"_q;
-				}
-				const auto cb = listWrap->add(object_ptr<Ui::Checkbox>(
-					listWrap,
-					label,
-					selectedSet->contains(entry.bare),
-					st::defaultBoxCheckbox));
-				const auto bare = entry.bare;
-				cb->checkedChanges(
-				) | rpl::on_next([=](bool checked) {
-					if (checked) {
-						selectedSet->insert(bare);
-					} else {
-						selectedSet->erase(bare);
-					}
-				}, cb->lifetime());
-				++shown;
-			};
-			for (const auto &entry : all) {
-				seenBare.insert(entry.bare);
-				addEntryRow(entry);
-			}
-			for (auto it = publicUsernames->constBegin();
-				it != publicUsernames->constEnd();
-				++it) {
-				if (seenBare.contains(it.key())) {
-					continue;
-				}
-				addEntryRow({
-					.bare = it.key(),
-					.title = u"@%1"_q.arg(it.value()),
-					.username = it.value(),
-					.subscribers = 0,
-					.archived = false,
-				});
-			}
-			if (shown == 0) {
-				listWrap->add(object_ptr<Ui::FlatLabel>(
-					listWrap,
-					tr::lng_authorgram_feed_no_channels(),
-					st::boxLabel));
-			}
-			listWrap->resizeToWidth(listWrap->width());
-		};
-
-		addPublicBtn->setClickedCallback([=] {
-			auto raw = publicField->getLastText().trimmed();
-			if (raw.startsWith(u"https://t.me/"_q, Qt::CaseInsensitive)) {
-				raw = raw.mid(13);
-			} else if (raw.startsWith(u"http://t.me/"_q, Qt::CaseInsensitive)) {
-				raw = raw.mid(12);
-			} else if (raw.startsWith(u"t.me/"_q, Qt::CaseInsensitive)) {
-				raw = raw.mid(5);
-			}
-			if (raw.startsWith(u'@')) {
-				raw = raw.mid(1);
-			}
-			const auto slash = raw.indexOf(u'/');
-			if (slash > 0) {
-				raw = raw.left(slash);
-			}
-			const auto username = raw.trimmed();
-			if (username.isEmpty()) {
-				return;
-			}
-			addPublicBtn->setDisabled(true);
-			session->api().request(MTPcontacts_ResolveUsername(
-				MTP_flags(0),
-				MTP_string(username),
-				MTP_string()
-			)).done([=](const MTPcontacts_ResolvedPeer &result) {
-				addPublicBtn->setDisabled(false);
-				const auto &data = result.c_contacts_resolvedPeer();
-				session->data().processUsers(data.vusers());
-				session->data().processChats(data.vchats());
-				if (data.vpeer().type() != mtpc_peerChannel) {
-					controller->showToast(u"Not a public channel"_q);
-					return;
-				}
-				const auto chId = data.vpeer().c_peerChannel().vchannel_id().v;
-				const auto bare = uint64(chId);
-				publicUsernames->insert(bare, username);
-				selectedSet->insert(bare);
-				*keepUnsubscribed = true;
-				keepUnsubCheck->setChecked(true);
-				publicField->setText(QString());
-				rebuildList();
-			}).fail([=](const MTP::Error &) {
-				addPublicBtn->setDisabled(false);
-				controller->showToast(u"Channel not found"_q);
-			}).send();
-		});
-
-		rebuildList();
-		searchField->changes() | rpl::on_next([=] {
-			rebuildList();
-		}, searchField->lifetime());
-		archivedCheck->checkedChanges(
-		) | rpl::on_next([=](bool checked) {
-			*includeArchived = checked;
-			rebuildList();
-		}, archivedCheck->lifetime());
-		keepUnsubCheck->checkedChanges(
-		) | rpl::on_next([=](bool checked) {
-			*keepUnsubscribed = checked;
-		}, keepUnsubCheck->lifetime());
-		hideListCheck->checkedChanges(
-		) | rpl::on_next([=](bool checked) {
-			*hideFromChatList = checked;
-		}, hideListCheck->lifetime());
-
-		box->addButton(tr::lng_settings_save(), [=] {
-			auto cfg = LoadFeedConfig(session->userId().bare);
-			cfg.includeArchived = *includeArchived;
-			cfg.keepUnsubscribedPublic = *keepUnsubscribed;
-			cfg.hideChannelsFromChatList = *hideFromChatList;
-			cfg.publicChannelUsernames = *publicUsernames;
-			cfg.selectedChannels.assign(selectedSet->begin(), selectedSet->end());
-			SaveFeedConfig(session->userId().bare, cfg);
-			controller->showToast(tr::lng_settings_save(tr::now));
-			box->closeBox();
-			if (onSaved) {
-				onSaved();
-			} else {
-				ShowFeedBox(controller);
-			}
-		});
-		box->addButton(tr::lng_cancel(), [=] { box->closeBox(); });
-	}));
-}
 
 [[nodiscard]] std::vector<uint64> ActiveChannelsForCategory(
 		const FeedConfigData &cfg,
@@ -415,7 +206,10 @@ void AddFeedPostCard(
 			mediaLine += u" (%1)"_q.arg(post.albumCount);
 		}
 		if (post.views > 0) {
-			mediaLine += u" · %1 views"_q.arg(post.views);
+			mediaLine += u" · "_q + tr::lng_authorgram_feed_views(
+				tr::now,
+				lt_amount,
+				QString::number(post.views));
 		}
 		bodyWrap->add(
 			object_ptr<Ui::FlatLabel>(
@@ -557,6 +351,7 @@ private:
 	std::vector<Ui::RoundButton*> _catPills;
 	std::vector<FeedPostItem> _lastPosts;
 	int _activeCat = 0;
+	bool _unreadOnly = false;
 
 };
 
@@ -684,27 +479,56 @@ void FeedSectionWidget::syncActive(bool loadMore) {
 }
 
 void FeedSectionWidget::layoutTopBar(int w) {
-	const auto barH = std::max(st::topBarHeight, 56);
-	_topBar->setGeometry(0, 0, w, barH);
-	_backBtn->moveToLeft(0, (barH - _backBtn->height()) / 2, w);
-
+	const auto headerH = std::max(st::topBarHeight, 56);
 	const auto pad = 10;
 	const auto gap = 6;
-	auto rightX = w - pad;
-	for (const auto btn : { _channelsBtn, _markReadBtn, _refreshBtn }) {
-		rightX -= btn->width();
-		btn->moveToLeft(rightX, (barH - btn->height()) / 2, w);
-		rightX -= gap;
-	}
-
+	const auto buttonsW = _channelsBtn->width()
+		+ _markReadBtn->width()
+		+ _refreshBtn->width()
+		+ gap * 2;
+	const auto titleMinW = 160;
 	const auto textLeft = _backBtn->width() + 4;
-	const auto textMaxW = std::max(80, rightX - textLeft - 8);
-	_titleLabel->resizeToWidth(textMaxW);
-	_statusLabel->resizeToWidth(textMaxW);
-	const auto totalTextH = _titleLabel->height() + 2 + _statusLabel->height();
-	const auto textTop = std::max(4, (barH - totalTextH) / 2);
-	_titleLabel->moveToLeft(textLeft, textTop, w);
-	_statusLabel->moveToLeft(textLeft, textTop + _titleLabel->height() + 2, w);
+	const auto singleRow = (w - textLeft - pad - buttonsW - 12 >= titleMinW);
+	if (singleRow) {
+		_topBar->setGeometry(0, 0, w, headerH);
+		_backBtn->moveToLeft(0, (headerH - _backBtn->height()) / 2, w);
+		auto rightX = w - pad;
+		for (const auto btn : { _channelsBtn, _markReadBtn, _refreshBtn }) {
+			rightX -= btn->width();
+			btn->moveToLeft(rightX, (headerH - btn->height()) / 2, w);
+			rightX -= gap;
+		}
+		const auto textMaxW = std::max(80, rightX - textLeft - 8);
+		_titleLabel->resizeToWidth(textMaxW);
+		_statusLabel->resizeToWidth(textMaxW);
+		const auto totalTextH = _titleLabel->height() + 2 + _statusLabel->height();
+		const auto textTop = std::max(4, (headerH - totalTextH) / 2);
+		_titleLabel->moveToLeft(textLeft, textTop, w);
+		_statusLabel->moveToLeft(textLeft, textTop + _titleLabel->height() + 2, w);
+	} else {
+		const auto rowH = std::max({
+			_channelsBtn->height(),
+			_markReadBtn->height(),
+			_refreshBtn->height(),
+			32,
+		});
+		const auto barH = headerH + rowH + 10;
+		_topBar->setGeometry(0, 0, w, barH);
+		_backBtn->moveToLeft(0, (headerH - _backBtn->height()) / 2, w);
+		const auto textMaxW = std::max(80, w - textLeft - pad);
+		_titleLabel->resizeToWidth(textMaxW);
+		_statusLabel->resizeToWidth(textMaxW);
+		const auto totalTextH = _titleLabel->height() + 2 + _statusLabel->height();
+		const auto textTop = std::max(4, (headerH - totalTextH) / 2);
+		_titleLabel->moveToLeft(textLeft, textTop, w);
+		_statusLabel->moveToLeft(textLeft, textTop + _titleLabel->height() + 2, w);
+		auto x = pad;
+		const auto btnY = headerH + 2;
+		for (const auto btn : { _refreshBtn, _markReadBtn, _channelsBtn }) {
+			btn->moveToLeft(x, btnY, w);
+			x += btn->width() + gap;
+		}
+	}
 }
 
 void FeedSectionWidget::layoutCategories(int availW) {
@@ -771,20 +595,19 @@ void FeedSectionWidget::rebuildCategories() {
 		}
 	}
 	const auto cfg = LoadFeedConfig(_session->userId().bare);
-	if (cfg.categories.empty()) {
-		_catBar->resize(_catBar->width(), 0);
-		_catBar->hide();
-		layoutContent(_scroll->width());
-		return;
-	}
 	_catBar->show();
-	auto addPill = [&](int cid, const QString &text) {
+	auto addPill = [&](const QString &text, bool active, Fn<void()> onClick) {
 		const auto pill = Ui::CreateChild<Ui::RoundButton>(
 			_catBar,
 			rpl::single(text),
-			(_activeCat == cid) ? st::defaultActiveButton : st::defaultBoxButton);
+			active ? st::defaultActiveButton : st::defaultBoxButton);
 		pill->setTextTransform(Ui::RoundButtonTextTransform::NoTransform);
-		pill->setClickedCallback([=] {
+		pill->setClickedCallback(std::move(onClick));
+		pill->show();
+		_catPills.push_back(pill);
+	};
+	const auto addCatPill = [&](int cid, const QString &text) {
+		addPill(text, _activeCat == cid, [=] {
 			_activeCat = cid;
 			auto nextCfg = LoadFeedConfig(_session->userId().bare);
 			nextCfg.selectedCategory = cid;
@@ -793,10 +616,13 @@ void FeedSectionWidget::rebuildCategories() {
 			rebuildPosts();
 			syncActive(false);
 		});
-		pill->show();
-		_catPills.push_back(pill);
 	};
-	addPill(0, tr::lng_filters_all(tr::now));
+	addPill(tr::lng_authorgram_feed_unread_only(tr::now), _unreadOnly, [=] {
+		_unreadOnly = !_unreadOnly;
+		rebuildCategories();
+		rebuildPosts();
+	});
+	addCatPill(0, tr::lng_filters_all(tr::now));
 	for (const auto &cat : cfg.categories) {
 		if (cat.hidden) {
 			continue;
@@ -804,7 +630,7 @@ void FeedSectionWidget::rebuildCategories() {
 		const auto label = cat.emoji.isEmpty()
 			? cat.title
 			: u"%1 %2"_q.arg(cat.emoji, cat.title);
-		addPill(cat.id, label);
+		addCatPill(cat.id, label);
 	}
 	layoutContent(_scroll->width());
 }
@@ -820,6 +646,14 @@ void FeedSectionWidget::rebuildPosts() {
 		if (p.unread) {
 			++unreadCount;
 		}
+	}
+	if (_unreadOnly) {
+		_lastPosts.erase(
+			std::remove_if(
+				_lastPosts.begin(),
+				_lastPosts.end(),
+				[](const FeedPostItem &p) { return !p.unread; }),
+			_lastPosts.end());
 	}
 	const auto statusPrefix = _backfill->syncing()
 		? tr::lng_authorgram_feed_loading(tr::now) + u" · "_q
