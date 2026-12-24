@@ -17,11 +17,17 @@ on:
           - windows
           - linux
           - macos
+      macos_stage_run_id:
+        description: 'Optional existing run ID supplying macOS x86_64/arm64 stage tars'
+        required: false
+        default: ''
+        type: string
   push:
     tags:
       - 'v*'
 
 permissions:
+  actions: read
   contents: write
   packages: write
 
@@ -499,7 +505,7 @@ jobs:
   macos-deps:
     name: macOS Dependencies (Stage 1/3)
     needs: verify
-    if: ${{ !inputs.platform || inputs.platform == 'all' || inputs.platform == 'macos' }}
+    if: ${{ (!inputs.platform || inputs.platform == 'all' || inputs.platform == 'macos') && !inputs.macos_stage_run_id }}
     runs-on: macos-26-intel
     steps:
       - name: Checkout source with submodules
@@ -542,7 +548,7 @@ jobs:
   macos-x86_64:
     name: macOS x86_64 (Stage 2/3)
     needs: [verify, macos-deps]
-    if: ${{ !inputs.platform || inputs.platform == 'all' || inputs.platform == 'macos' }}
+    if: ${{ (!inputs.platform || inputs.platform == 'all' || inputs.platform == 'macos') && !inputs.macos_stage_run_id }}
     runs-on: macos-26-intel
     steps:
       - name: Checkout source with submodules
@@ -609,13 +615,13 @@ jobs:
           strip -x "../out/Release/AuthorGram.app/Contents/MacOS/AuthorGram"
           rm -rf "$GITHUB_WORKSPACE/ext_repo"
           mkdir -p ../../stage
-          tar -cf ../../stage/AuthorGram-x86_64.tar -C ../out/Release AuthorGram.app
+          tar -cf ../../stage/stage-macos-x86_64.tar -C ../out/Release AuthorGram.app
 
       - name: Upload macOS x86_64 stage
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: stage-macos-x86_64
-          path: stage/AuthorGram-x86_64.tar
+          name: stage-macos-x86_64.tar
+          path: stage/stage-macos-x86_64.tar
           archive: false
           retention-days: 1
           if-no-files-found: error
@@ -623,7 +629,7 @@ jobs:
   macos-arm64:
     name: macOS arm64 (Stage 2/3)
     needs: [verify, macos-deps]
-    if: ${{ !inputs.platform || inputs.platform == 'all' || inputs.platform == 'macos' }}
+    if: ${{ (!inputs.platform || inputs.platform == 'all' || inputs.platform == 'macos') && !inputs.macos_stage_run_id }}
     runs-on: macos-26-intel
     steps:
       - name: Checkout source with submodules
@@ -689,13 +695,13 @@ jobs:
           strip -x "../out/Release/AuthorGram.app/Contents/MacOS/AuthorGram"
           rm -rf "$GITHUB_WORKSPACE/ext_repo"
           mkdir -p ../../stage
-          tar -cf ../../stage/AuthorGram-arm64.tar -C ../out/Release AuthorGram.app
+          tar -cf ../../stage/stage-macos-arm64.tar -C ../out/Release AuthorGram.app
 
       - name: Upload macOS arm64 stage
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: stage-macos-arm64
-          path: stage/AuthorGram-arm64.tar
+          name: stage-macos-arm64.tar
+          path: stage/stage-macos-arm64.tar
           archive: false
           retention-days: 1
           if-no-files-found: error
@@ -703,20 +709,26 @@ jobs:
   macos:
     name: macOS Universal (Stage 3/3)
     needs: [verify, macos-x86_64, macos-arm64]
-    if: ${{ !inputs.platform || inputs.platform == 'all' || inputs.platform == 'macos' }}
+    if: ${{ always() && needs.verify.result == 'success' && (!inputs.platform || inputs.platform == 'all' || inputs.platform == 'macos') && (inputs.macos_stage_run_id != '' || (needs.macos-x86_64.result == 'success' && needs.macos-arm64.result == 'success')) }}
     runs-on: macos-26-intel
     steps:
       - name: Download macOS x86_64 stage
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          name: stage-macos-x86_64
+          pattern: '*x86_64.tar'
           path: stage_x86_64
+          merge-multiple: true
+          run-id: ${{ inputs.macos_stage_run_id || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Download macOS arm64 stage
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          name: stage-macos-arm64
+          pattern: '*arm64.tar'
           path: stage_arm64
+          merge-multiple: true
+          run-id: ${{ inputs.macos_stage_run_id || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Merge universal app, audit, sign & package DMG
         env:
@@ -725,8 +737,13 @@ jobs:
         run: |
           mkdir -p app_x86_64 app_arm64 universal artifact
           ls -la stage_x86_64 stage_arm64
-          tar -xf stage_x86_64/AuthorGram-x86_64.tar -C app_x86_64
-          tar -xf stage_arm64/AuthorGram-arm64.tar -C app_arm64
+          X86_TAR="$(find stage_x86_64 -maxdepth 2 -type f -name '*x86_64.tar' | head -n 1)"
+          ARM_TAR="$(find stage_arm64 -maxdepth 2 -type f -name '*arm64.tar' | head -n 1)"
+          echo "Using x86_64 tar: $X86_TAR"
+          echo "Using arm64 tar: $ARM_TAR"
+          test -n "$X86_TAR" && test -n "$ARM_TAR"
+          tar -xf "$X86_TAR" -C app_x86_64
+          tar -xf "$ARM_TAR" -C app_arm64
           ditto app_x86_64/AuthorGram.app universal/AuthorGram.app
           while IFS= read -r -d '' f1; do
             rel="${f1#app_x86_64/AuthorGram.app/}"
@@ -826,6 +843,7 @@ jobs:
             RELEASE_NOTES="Official AuthorGram Desktop build (Windows x64, Linux x86_64, macOS)."
           fi
           export RELEASE_NOTES
+          rm -f dist/*.tar
           cd dist
           python3 - "$TAG" "$CORE_SHA" "$GITHUB_REPOSITORY" ../prev <<'PY'
           import hashlib, json, os, sys
