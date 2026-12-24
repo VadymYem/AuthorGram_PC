@@ -500,7 +500,7 @@ jobs:
     name: macOS Dependencies (Stage 1/2)
     needs: verify
     if: ${{ !inputs.platform || inputs.platform == 'all' || inputs.platform == 'macos' }}
-    runs-on: macos-26-intel
+    runs-on: macos-26
     steps:
       - name: Checkout source with submodules
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -543,7 +543,7 @@ jobs:
     name: macOS Universal (Stage 2/2)
     needs: [verify, macos-deps]
     if: ${{ !inputs.platform || inputs.platform == 'all' || inputs.platform == 'macos' }}
-    runs-on: macos-26-intel
+    runs-on: macos-26
     steps:
       - name: Checkout source with submodules
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -604,7 +604,7 @@ jobs:
         run: |
           cd AG_PC/Telegram
           ./configure.sh -D CMAKE_CONFIGURATION_TYPES=Release -D DESKTOP_APP_TEST_APPS=ON -D CMAKE_COMPILE_WARNING_AS_ERROR=ON -D CMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO -D AUTHORGRAM_BUILD_CHANNEL=release -D AUTHORGRAM_BUILD_COMMIT="$CORE_SHA" -D AUTHORGRAM_BUILD_NUMBER="${{ github.run_number }}" -D AG_OFFICIAL_BUILD="$OFFICIAL_FLAG"
-          cmake --build ../out --config Release --parallel
+          cmake --build ../out --config Release --target test_authorgram --target Telegram --parallel
           "../out/authorgram-tests/Release/test_authorgram"
           strip -x "../out/Release/AuthorGram.app/Contents/MacOS/AuthorGram"
           if [ -x "$GITHUB_WORKSPACE/ext_repo/ci/post_build_audit.sh" ]; then
