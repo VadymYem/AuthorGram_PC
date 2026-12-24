@@ -164,8 +164,19 @@ void InsertForwardActions(
 	const auto showOptions = Visible(ReadVisibility(ForDevice().Get(kMenuConfig),
 		ActionId::ForwardWithoutQuote), QGuiApplication::keyboardModifiers() & Qt::AltModifier);
 	for (const auto &action : menu->items()) {
-		if (showOptions && action->text() == tr::lng_context_forward_msg(tr::now)) {
-			Fill(menu->ensureSubmenu(action.get(), menu->st()), controller, item->fullId(), false);
+		if (action->text() == tr::lng_context_forward_msg(tr::now)) {
+			const auto submenu = menu->ensureSubmenu(action.get(), menu->st());
+			if (showOptions) {
+				Fill(submenu, controller, item->fullId(), false);
+			} else {
+				const auto id = item->fullId();
+				submenu->addAction(
+					tr::lng_authorgram_forward_edit(tr::now),
+					crl::guard(controller, [=] {
+						ShowEditAndForwardBox(controller, id);
+					}),
+					&st::menuIconEdit);
+			}
 			break;
 		}
 	}

@@ -209,7 +209,9 @@ void NewsList::start() {
 		AuthorGram::Hooks::ServerlessFeedConfigChanges(
 			&_controller->session()
 		) | rpl::on_next([=] {
-			reloadFeed();
+			crl::on_main(this, [=] {
+				reloadFeed();
+			});
 		}, _dataLifetime);
 	} else if (_type == Api::NewsFeedType::ForYou && !_query.isEmpty()) {
 		_interestsState = InterestsState::Skipped;

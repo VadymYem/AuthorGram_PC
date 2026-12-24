@@ -1286,7 +1286,12 @@ void SendFilesBox::refreshButtons() {
 			_sendMenuDetails,
 			_sendMenuCallback,
 			&_st.tabbed.menu,
-			&_st.tabbed.icons);
+			&_st.tabbed.icons,
+			[=](not_null<Ui::PopupMenu*> menu) {
+				if (_list.files.size() == 1) {
+					addConvertActions(menu, 0);
+				}
+			});
 	}
 	addButton(tr::lng_cancel(), [=] {
 		requestToTakeTextWithTags();
@@ -1306,7 +1311,95 @@ bool SendFilesBox::hasSendMenu(const MenuDetails &details) const {
 		|| (details.spoiler != SendMenu::SpoilerState::None)
 		|| (details.caption != SendMenu::CaptionState::None)
 		|| (details.photoQuality != SendMenu::PhotoQualityState::None)
-		|| details.price.has_value();
+		|| details.price.has_value()
+		|| ((_list.files.size() == 1) && hasConvertAction(0));
+}
+
+bool SendFilesBox::hasConvertAction(int fileIndex) const {
+	if (fileIndex < 0 || fileIndex >= int(_list.files.size())) {
+		return false;
+	}
+	const auto &file = _list.files[fileIndex];
+	if (file.path.isEmpty()) {
+		return false;
+	}
+	using Restriction = ChatRestriction;
+	const auto onlyOne = (_limits & SendFilesAllow::OnlyOne);
+	const auto allowsSingleVoice = !onlyOne
+		|| (_list.files.size() == 1 && !_preparing);
+	const auto canEnableVoice = (_limits & SendFilesAllow::Voice)
+		&& allowsSingleVoice
+		&& !Data::RestrictionError(_toPeer, Restriction::SendVoiceMessages);
+	const auto canRound = (file.type == Ui::PreparedFile::Type::Video)
+		&& !Data::RestrictionError(_toPeer, Restriction::SendVideoMessages);
+	const auto canVoice = !file.canSendAsVoice()
+		&& canEnableVoice
+		&& ((file.type == Ui::PreparedFile::Type::Music)
+			|| (file.type == Ui::PreparedFile::Type::Video)
+			|| AuthorGram::Hooks::IsConvertibleAudioOrVideoPath(file.path));
+	return canRound || canVoice;
+}
+
+void SendFilesBox::addConvertActions(
+		not_null<Ui::PopupMenu*> menu,
+		int fileIndex) {
+	if (fileIndex < 0 || fileIndex >= int(_list.files.size())) {
+		return;
+	}
+	const auto &file = _list.files[fileIndex];
+	if (file.path.isEmpty()) {
+		return;
+	}
+	using Restriction = ChatRestriction;
+	const auto onlyOne = (_limits & SendFilesAllow::OnlyOne);
+	const auto allowsSingleVoice = !onlyOne
+		|| (_list.files.size() == 1 && !_preparing);
+	const auto canEnableVoice = (_limits & SendFilesAllow::Voice)
+		&& allowsSingleVoice
+		&& !Data::RestrictionError(_toPeer, Restriction::SendVoiceMessages);
+	const auto canConvertRound = (file.type == Ui::PreparedFile::Type::Video)
+		&& !Data::RestrictionError(_toPeer, Restriction::SendVideoMessages);
+	if (canConvertRound) {
+		const auto path = file.path;
+		const auto show = _show;
+		const auto peer = _toPeer;
+		const auto replyTo = _replyTo;
+		menu->addAction(
+			tr::lng_authorgram_send_as_round(tr::now),
+			[=] {
+				AuthorGram::Hooks::SendAsRoundVideo(
+					show,
+					peer,
+					path,
+					Api::SendOptions(),
+					replyTo);
+				closeBox();
+			},
+			&st::menuIconVideoChat);
+	}
+	const auto canConvertVoice = !file.canSendAsVoice()
+		&& canEnableVoice
+		&& ((file.type == Ui::PreparedFile::Type::Music)
+			|| (file.type == Ui::PreparedFile::Type::Video)
+			|| AuthorGram::Hooks::IsConvertibleAudioOrVideoPath(file.path));
+	if (canConvertVoice) {
+		const auto path = file.path;
+		const auto show = _show;
+		const auto peer = _toPeer;
+		const auto replyTo = _replyTo;
+		menu->addAction(
+			tr::lng_authorgram_send_as_voice(tr::now),
+			[=] {
+				AuthorGram::Hooks::SendAsVoiceMessage(
+					show,
+					peer,
+					path,
+					Api::SendOptions(),
+					replyTo);
+				closeBox();
+			},
+			&st::menuIconSoundOn);
+	}
 }
 
 bool SendFilesBox::hasSpoilerMenu() const {
@@ -1516,7 +1609,11 @@ void SendFilesBox::addMenuButton() {
 			_sendMenuCallback,
 			&_st.tabbed.icons,
 			position);
-		if (result == SendMenu::FillMenuResult::Failed || _menu->empty()) {
+		if (_list.files.size() == 1) {
+			addConvertActions(_menu.get(), 0);
+		}
+		if ((result == SendMenu::FillMenuResult::Failed && (_list.files.size() != 1 || _menu->empty()))
+			|| _menu->empty()) {
 			_menu = nullptr;
 			return true;
 		}
@@ -1923,53 +2020,7 @@ void SendFilesBox::pushBlock(int from, int till) {
 				&st::menuIconSoundOn,
 				wasVoice);
 		}
-		const auto canConvertRound = !file.path.isEmpty()
-			&& (file.type == Ui::PreparedFile::Type::Video)
-			&& !Data::RestrictionError(
-				_toPeer,
-				Restriction::SendVideoMessages);
-		if (canConvertRound) {
-			const auto path = file.path;
-			const auto show = _show;
-			const auto peer = _toPeer;
-			const auto replyTo = _replyTo;
-			state->menu->addAction(
-				tr::lng_authorgram_send_as_round(tr::now),
-				[=] {
-					AuthorGram::Hooks::SendAsRoundVideo(
-						show,
-						peer,
-						path,
-						Api::SendOptions(),
-						replyTo);
-					closeBox();
-				},
-				&st::menuIconVideoChat);
-		}
-		const auto canConvertVoice = !file.path.isEmpty()
-			&& !file.canSendAsVoice()
-			&& canEnableVoice
-			&& ((file.type == Ui::PreparedFile::Type::Music)
-				|| (file.type == Ui::PreparedFile::Type::Video)
-				|| AuthorGram::Hooks::IsConvertibleAudioOrVideoPath(file.path));
-		if (canConvertVoice) {
-			const auto path = file.path;
-			const auto show = _show;
-			const auto peer = _toPeer;
-			const auto replyTo = _replyTo;
-			state->menu->addAction(
-				tr::lng_authorgram_send_as_voice(tr::now),
-				[=] {
-					AuthorGram::Hooks::SendAsVoiceMessage(
-						show,
-						peer,
-						path,
-						Api::SendOptions(),
-						replyTo);
-					closeBox();
-				},
-				&st::menuIconSoundOn);
-		}
+		addConvertActions(state->menu.get(), fileIndex);
 		const auto compressed = _sendWay.current().sendImagesAsPhotos();
 		const auto canOpenPhotoEditor = compressed
 			&& (file.type == Ui::PreparedFile::Type::Photo);

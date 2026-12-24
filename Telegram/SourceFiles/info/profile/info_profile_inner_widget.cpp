@@ -279,8 +279,7 @@ object_ptr<Ui::RpWidget> InnerWidget::setupContent(
 		addTab(Storage::SharedMediaType::MusicFile);
 		tabs.push_back(MakePollsTabDescriptor(
 			countValue(Storage::SharedMediaType::Poll) | rpl::map(_1 > 0)));
-		addTab(Storage::SharedMediaType::VoiceFile);
-		addTab(Storage::SharedMediaType::RoundFile);
+		addTab(Storage::SharedMediaType::RoundVoiceFile);
 		addTab(Storage::SharedMediaType::GIF);
 		if (!_topic && !_sublist && !_savedMessages) {
 			if (const auto user = _peer->asUser()) {

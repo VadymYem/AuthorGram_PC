@@ -226,6 +226,8 @@ private:
 	void initSendWay();
 	void initPreview();
 	[[nodiscard]] bool hasSendMenu(const MenuDetails &details) const;
+	void addConvertActions(not_null<Ui::PopupMenu*> menu, int fileIndex);
+	[[nodiscard]] bool hasConvertAction(int fileIndex) const;
 	[[nodiscard]] bool hasSpoilerMenu() const;
 	[[nodiscard]] bool allWithSpoilers();
 	[[nodiscard]] bool checkWithWay(

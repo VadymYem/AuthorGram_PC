@@ -68,8 +68,6 @@ base::options::toggle MediaTabsExpandedOption({
 	case SharedMediaType::MusicFile: return tr::lng_all_music();
 	case SharedMediaType::Link: return tr::lng_all_links();
 	case SharedMediaType::RoundVoiceFile: return tr::lng_all_voice();
-	case SharedMediaType::VoiceFile: return tr::lng_send_text_type_voice_messages();
-	case SharedMediaType::RoundFile: return tr::lng_send_text_type_video_messages();
 	case SharedMediaType::GIF: return tr::lng_media_type_gifs();
 	case SharedMediaType::Poll: return tr::lng_media_type_polls();
 	default: Unexpected("type in MediaTabTitle");
@@ -82,9 +80,7 @@ base::options::toggle MediaTabsExpandedOption({
 	case SharedMediaType::Photo: return Data::ProfileTab::Media;
 	case SharedMediaType::File: return Data::ProfileTab::Files;
 	case SharedMediaType::MusicFile: return Data::ProfileTab::Music;
-	case SharedMediaType::RoundVoiceFile:
-	case SharedMediaType::VoiceFile:
-	case SharedMediaType::RoundFile: return Data::ProfileTab::Voice;
+	case SharedMediaType::RoundVoiceFile: return Data::ProfileTab::Voice;
 	case SharedMediaType::Link: return Data::ProfileTab::Links;
 	case SharedMediaType::GIF: return Data::ProfileTab::Gifs;
 	default: return Data::ProfileTab::None;

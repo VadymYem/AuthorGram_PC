@@ -53,10 +53,7 @@ tr::phrase<> SharedMediaTitle(Type type) {
 	case Type::File:
 		return tr::lng_media_type_files;
 	case Type::RoundVoiceFile:
-	case Type::VoiceFile:
 		return tr::lng_media_type_audios;
-	case Type::RoundFile:
-		return tr::lng_send_text_type_video_messages;
 	case Type::Link:
 		return tr::lng_media_type_links;
 	case Type::Poll:

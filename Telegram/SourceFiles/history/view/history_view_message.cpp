@@ -2595,9 +2595,15 @@ void Message::paintFromName(
 		}
 		return &info->nameText();
 	}();
-	const auto statusWidth = _fromNameStatus
-		? st::dialogsPremiumIcon.icon.width()
-		: 0;
+	const auto agBadge = from
+		? AuthorGram::Badges::ResolvePeerBadge(from)
+		: AuthorGram::Ext::BadgeType::None;
+	constexpr auto kMessageAgBadgeSize = 22;
+	const auto statusWidth = (agBadge != AuthorGram::Ext::BadgeType::None)
+		? (kMessageAgBadgeSize + 4)
+		: (_fromNameStatus
+			? st::dialogsPremiumIcon.icon.width()
+			: 0);
 	const auto via = item->Get<HistoryMessageVia>();
 	const auto viaShown = via && !displayForwardedFrom() && via->width;
 	const auto viaSkipWidth = viaShown
@@ -2615,27 +2621,26 @@ void Message::paintFromName(
 		auto color = nameFg;
 		color.setAlpha(115);
 		const auto id = from ? fromNameStatusId(from) : EmojiStatusId();
-		if (_fromNameStatus->id != id) {
-			const auto that = const_cast<Message*>(this);
-			_fromNameStatus->custom = id
-				? MakeWrappedEmoji<Ui::Text::LimitedLoopsEmoji>(
-					history()->owner().customEmojiManager().create(
-						Data::EmojiStatusCustomId(id),
-						[=] { that->customEmojiRepaint(); }),
-					kPlayStatusLimit)
-				: nullptr;
-			if (id && !_fromNameStatus->id) {
-				history()->owner().registerHeavyViewPart(that);
-			} else if (!id && _fromNameStatus->id) {
-				that->checkHeavyPart();
+		if (agBadge == AuthorGram::Ext::BadgeType::None && _fromNameStatus) {
+			if (_fromNameStatus->id != id) {
+				const auto that = const_cast<Message*>(this);
+				_fromNameStatus->custom = id
+					? MakeWrappedEmoji<Ui::Text::LimitedLoopsEmoji>(
+						history()->owner().customEmojiManager().create(
+							Data::EmojiStatusCustomId(id),
+							[=] { that->customEmojiRepaint(); }),
+						kPlayStatusLimit)
+					: nullptr;
+				if (id && !_fromNameStatus->id) {
+					history()->owner().registerHeavyViewPart(that);
+				} else if (!id && _fromNameStatus->id) {
+					that->checkHeavyPart();
+				}
+				_fromNameStatus->id = id;
 			}
-			_fromNameStatus->id = id;
 		}
-		const auto agBadge = from
-			? AuthorGram::Badges::ResolvePeerBadge(from)
-			: AuthorGram::Ext::BadgeType::None;
 		if (agBadge != AuthorGram::Ext::BadgeType::None) {
-			constexpr auto badgeSize = 22;
+			constexpr auto badgeSize = kMessageAgBadgeSize;
 			const auto badgeX = std::min(
 				x + 4,
 				availableLeft + availableWidth - badgeSize);
@@ -2647,7 +2652,7 @@ void Message::paintFromName(
 				badgeY,
 				badgeSize,
 				nameFg);
-		} else if (_fromNameStatus->custom) {
+		} else if (_fromNameStatus && _fromNameStatus->custom) {
 			clearCustomEmojiRepaint();
 			_fromNameStatus->custom->paint(p, {
 				.textColor = color,

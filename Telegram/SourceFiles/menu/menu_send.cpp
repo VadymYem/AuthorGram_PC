@@ -878,7 +878,8 @@ void SetupMenuAndShortcuts(
 		Fn<Details()> details,
 		Fn<void(Action, Details)> action,
 		const style::PopupMenu *stOverride,
-		const style::ComposeIcons *iconsOverride) {
+		const style::ComposeIcons *iconsOverride,
+		Fn<void(not_null<Ui::PopupMenu*>)> extraActions) {
 	const auto menu = std::make_shared<base::unique_qptr<Ui::PopupMenu>>();
 	const auto showMenu = [=] {
 		*menu = base::make_unique_q<Ui::PopupMenu>(
@@ -890,7 +891,10 @@ void SetupMenuAndShortcuts(
 			details(),
 			action,
 			iconsOverride);
-		if (result != FillMenuResult::Prepared) {
+		if (extraActions) {
+			extraActions(menu->get());
+		}
+		if ((result != FillMenuResult::Prepared && (!extraActions || (*menu)->empty()))) {
 			return false;
 		}
 		(*menu)->popupPrepared();

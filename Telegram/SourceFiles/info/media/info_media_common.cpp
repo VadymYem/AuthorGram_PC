@@ -68,9 +68,14 @@ int MinItemHeight(Type type, int width) {
 	case Type::GIF:
 	case Type::Video:
 	case Type::PhotoVideo:
+	case Type::RoundFile: {
+		auto itemsLeft = st::infoMediaSkip;
+		auto itemsInRow = (width - itemsLeft)
+			/ (st::infoMediaMinGridSize + st::infoMediaSkip);
+		return (st::infoMediaMinGridSize + st::infoMediaSkip) / itemsInRow;
+	} break;
+
 	case Type::RoundVoiceFile:
-	case Type::VoiceFile:
-	case Type::RoundFile:
 		return songSt.songPadding.top()
 			+ songSt.songThumbSize
 			+ songSt.songPadding.bottom()

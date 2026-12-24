@@ -24,14 +24,44 @@
 namespace AuthorGram::Badges {
 namespace {
 
-constexpr auto kBadgeLogicalSize = 24;
+constexpr auto kBadgeLogicalSize = 22;
+
+[[nodiscard]] QImage TrimTransparentPadding(const QImage &src) {
+	if (src.isNull()) {
+		return src;
+	}
+	const auto rgba = src.convertToFormat(QImage::Format_ARGB32_Premultiplied);
+	auto minX = rgba.width();
+	auto minY = rgba.height();
+	auto maxX = -1;
+	auto maxY = -1;
+	for (auto y = 0; y < rgba.height(); ++y) {
+		const auto *row = reinterpret_cast<const QRgb*>(rgba.constScanLine(y));
+		for (auto x = 0; x < rgba.width(); ++x) {
+			if (qAlpha(row[x]) > 8) {
+				minX = std::min(minX, x);
+				minY = std::min(minY, y);
+				maxX = std::max(maxX, x);
+				maxY = std::max(maxY, y);
+			}
+		}
+	}
+	if (maxX < minX || maxY < minY) {
+		return rgba;
+	}
+	return rgba.copy(minX, minY, maxX - minX + 1, maxY - minY + 1);
+}
 
 [[nodiscard]] const QImage &SourceImage(Ext::BadgeType type) {
 	static const QImage empty;
-	static const QImage author(u":/gui/art/ag_badge_author.png"_q);
-	static const QImage love(u":/gui/art/ag_badge_love.png"_q);
-	static const QImage support(u":/gui/art/ag_badge_support.png"_q);
-	static const QImage supportPro(u":/gui/art/ag_badge_support_pro.png"_q);
+	static const QImage author = TrimTransparentPadding(
+		QImage(u":/gui/art/ag_badge_author.png"_q));
+	static const QImage love = TrimTransparentPadding(
+		QImage(u":/gui/art/ag_badge_love.png"_q));
+	static const QImage support = TrimTransparentPadding(
+		QImage(u":/gui/art/ag_badge_support.png"_q));
+	static const QImage supportPro = TrimTransparentPadding(
+		QImage(u":/gui/art/ag_badge_support_pro.png"_q));
 	switch (type) {
 	case Ext::BadgeType::Author: return author;
 	case Ext::BadgeType::Love: return love;
@@ -170,7 +200,9 @@ int PaintPeerBadge(
 	if (type == Ext::BadgeType::None) {
 		return 0;
 	}
-	const auto size = std::min(kBadgeLogicalSize, rectForName.height());
+	const auto size = std::min(
+		kBadgeLogicalSize,
+		std::max(21, rectForName.height()));
 	if (size <= 0 || rectForName.width() < size) {
 		return 0;
 	}

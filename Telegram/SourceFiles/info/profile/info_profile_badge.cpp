@@ -88,7 +88,7 @@ void Badge::setContent(Content content) {
 	_emojiStatus = nullptr;
 	_view.destroy();
 	if (agBadge != AuthorGram::Ext::BadgeType::None && agPeer) {
-		const auto size = std::max(28, AuthorGram::Badges::BadgeLogicalSize() + 4);
+		const auto size = std::max(24, AuthorGram::Badges::BadgeLogicalSize() + 2);
 		_view.create(_parent);
 		_view->setAccessibleName(AuthorGram::Badges::BadgeTierName(agBadge));
 		_view->resize(size + 6, size + 4);

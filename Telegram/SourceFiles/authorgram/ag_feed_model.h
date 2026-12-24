@@ -65,7 +65,7 @@ struct AvailableChannelEntry {
 
 [[nodiscard]] int64_t NormalizeChannelBare(int64_t id);
 [[nodiscard]] FeedConfigData LoadFeedConfig(uint64 sessionId);
-void SaveFeedConfig(uint64 sessionId, const FeedConfigData &cfg);
+void SaveFeedConfig(uint64 sessionId, const FeedConfigData &cfg, bool notifyConfigChange = true);
 [[nodiscard]] bool IsChannelHiddenInChatList(uint64 sessionId, PeerId peerId);
 [[nodiscard]] rpl::producer<> FeedConfigChanges(uint64 sessionId);
 

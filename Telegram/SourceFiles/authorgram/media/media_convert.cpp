@@ -107,7 +107,9 @@ struct TranscodeVoiceResult {
 		.parameters = inStream->codecpar,
 		.timeBase = inStream->time_base,
 	});
-	if (!decoder) {
+	if (!decoder
+		|| decoder->sample_fmt == AV_SAMPLE_FMT_NONE
+		|| decoder->sample_rate <= 0) {
 		return result;
 	}
 
@@ -133,6 +135,7 @@ struct TranscodeVoiceResult {
 	if (!encoder) {
 		return result;
 	}
+	av_opt_set_int(encoder.get(), "refcounted_frames", 1, 0);
 	encoder->sample_fmt = AV_SAMPLE_FMT_FLTP;
 	encoder->bit_rate = kVoiceBitrate;
 	av_channel_layout_default(&encoder->ch_layout, 1);
@@ -273,9 +276,25 @@ struct TranscodeVoiceResult {
 			continue;
 		}
 		const auto sendRet = avcodec_send_packet(decoder.get(), &inPacket.fields());
-		av_packet_unref(&inPacket.fields());
-		if (sendRet < 0 && sendRet != AVERROR(EAGAIN)) {
-			continue;
+		if (sendRet == AVERROR(EAGAIN)) {
+			while (ok && nextPts < maxTotalSamples) {
+				const auto recRet = avcodec_receive_frame(decoder.get(), decFrame.get());
+				if (recRet == AVERROR(EAGAIN) || recRet == AVERROR_EOF) {
+					break;
+				} else if (recRet < 0) {
+					ok = false;
+					break;
+				}
+				drainDecoded(decFrame.get());
+				av_frame_unref(decFrame.get());
+			}
+			avcodec_send_packet(decoder.get(), &inPacket.fields());
+			av_packet_unref(&inPacket.fields());
+		} else {
+			av_packet_unref(&inPacket.fields());
+			if (sendRet < 0) {
+				continue;
+			}
 		}
 		while (ok && nextPts < maxTotalSamples) {
 			const auto recRet = avcodec_receive_frame(decoder.get(), decFrame.get());
@@ -424,7 +443,25 @@ void SendAsRoundVideo(
 			.till = duration,
 			.fpsLimit = 30.,
 		};
-		crl::on_main([=, src = std::move(source)]() mutable {
+		const auto encoded = Media::Encode::TranscodeVideo(source, nullptr);
+		auto rawBytes = QByteArray();
+		if (!encoded.path.isEmpty()) {
+			QFile f(encoded.path);
+			if (f.open(QIODevice::ReadOnly)) {
+				rawBytes = f.readAll();
+			}
+			QFile::remove(encoded.path);
+		}
+		if (rawBytes.isEmpty()) {
+			crl::on_main([=] {
+				show->showToast(tr::lng_authorgram_convert_failed(tr::now));
+			});
+			return;
+		}
+		const auto finalDuration = (encoded.duration > 0)
+			? encoded.duration
+			: duration;
+		crl::on_main([=, bytes = std::move(rawBytes)]() mutable {
 			const auto session = weakSession.get();
 			if (!session) {
 				return;
@@ -437,11 +474,11 @@ void SendAsRoundVideo(
 			auto action = Api::SendAction(history, options);
 			action.replyTo = replyTo;
 			session->api().sendVoiceMessage(
-				QByteArray(),
+				std::move(bytes),
 				VoiceWaveform(),
-				duration,
+				finalDuration,
 				true,
-				std::make_shared<Media::Encode::VideoSource>(std::move(src)),
+				nullptr,
 				action);
 		});
 	});

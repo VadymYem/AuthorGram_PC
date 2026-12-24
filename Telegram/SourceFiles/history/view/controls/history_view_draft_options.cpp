@@ -7,7 +7,14 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/view/controls/history_view_draft_options.h"
 
+#include "api/api_common.h"
+#include "api/api_sending.h"
+#include "apiwrap.h"
 #include "base/random.h"
+#include "data/data_document.h"
+#include "data/data_media_types.h"
+#include "data/data_photo.h"
+#include "ui/widgets/fields/input_field.h"
 #include "base/timer_rpl.h"
 #include "base/unixtime.h"
 #include "boxes/filters/edit_filter_chats_list.h"
@@ -1317,6 +1324,68 @@ void DraftOptionsBox(
 					: Options::NoNamesAndCaptions;
 				state->shown.force_assign(Section::Forward);
 			});
+		}
+
+		if (items.size() == 1) {
+			const auto item = items.front();
+			const auto media = item->media();
+			const auto photo = media ? media->photo() : nullptr;
+			const auto document = media ? media->document() : nullptr;
+			if (!media || photo || document) {
+				const auto itemId = item->fullId();
+				const auto hasMedia = (media != nullptr);
+				const auto initial = item->originalText();
+				Settings::AddButtonWithIcon(
+					bottom,
+					tr::lng_authorgram_forward_edit(),
+					st::settingsButton,
+					{ &st::menuIconEdit }
+				)->setClickedCallback([=] {
+					const auto targetHistory = args.history;
+					const auto targetReply = resolveReply();
+					finish(targetReply, state->webpage, std::nullopt);
+					show->showBox(Box([=](not_null<Ui::GenericBox*> editBox) {
+						editBox->setTitle(tr::lng_authorgram_forward_edit());
+						const auto field = editBox->addRow(object_ptr<Ui::InputField>(
+							editBox,
+							st::defaultInputField,
+							Ui::InputField::Mode::MultiLine,
+							tr::lng_message_ph(),
+							initial.text));
+						field->setMaxLength(4096);
+						editBox->setFocusCallback([=] { field->setFocusFast(); });
+						const auto sendEdited = [=] {
+							const auto editedText = field->getTextWithAppliedMarkdown();
+							if (!hasMedia && editedText.text.trimmed().isEmpty()) {
+								field->showError();
+								return;
+							}
+							const auto current = show->session().data().message(itemId);
+							if (hasMedia && !current) {
+								editBox->closeBox();
+								return;
+							}
+							const auto curMedia = current ? current->media() : nullptr;
+							const auto curPhoto = curMedia ? curMedia->photo() : nullptr;
+							const auto curDoc = curMedia ? curMedia->document() : nullptr;
+							auto sendAction = Api::SendAction(targetHistory);
+							sendAction.replyTo = targetReply;
+							auto message = Api::MessageToSend(std::move(sendAction));
+							message.textWithTags = editedText;
+							if (curPhoto) {
+								Api::SendExistingPhoto(std::move(message), curPhoto);
+							} else if (curDoc) {
+								Api::SendExistingDocument(std::move(message), curDoc);
+							} else {
+								show->session().api().sendMessage(std::move(message));
+							}
+							editBox->closeBox();
+						};
+						editBox->addButton(tr::lng_authorgram_forward_edit_send(), sendEdited);
+						editBox->addButton(tr::lng_cancel(), [=] { editBox->closeBox(); });
+					}));
+				});
+			}
 		}
 
 		Settings::AddButtonWithIcon(

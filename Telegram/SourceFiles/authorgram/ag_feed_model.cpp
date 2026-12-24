@@ -231,7 +231,7 @@ FeedConfigData LoadFeedConfig(uint64 sessionId) {
 	return out;
 }
 
-void SaveFeedConfig(uint64 sessionId, const FeedConfigData &cfg) {
+void SaveFeedConfig(uint64 sessionId, const FeedConfigData &cfg, bool notifyConfigChange) {
 	QDir().mkpath(cWorkingDir() + u"tdata/authorgram"_q);
 	QJsonObject root;
 	root.insert(u"version"_q, 2);
@@ -291,7 +291,9 @@ void SaveFeedConfig(uint64 sessionId, const FeedConfigData &cfg) {
 		f.write(QJsonDocument(root).toJson(QJsonDocument::Compact));
 	}
 	UpdateHiddenCache(sessionId, cfg);
-	ConfigChangedStream().fire_copy(sessionId);
+	if (notifyConfigChange) {
+		ConfigChangedStream().fire_copy(sessionId);
+	}
 }
 
 bool IsChannelHiddenInChatList(uint64 sessionId, PeerId peerId) {
@@ -582,7 +584,7 @@ void MarkPostRead(
 	const auto prev = cfg.lastReadMsgIds.value(channelBare, 0);
 	if (qint64(msgId.bare) > prev) {
 		cfg.lastReadMsgIds.insert(channelBare, qint64(msgId.bare));
-		SaveFeedConfig(session->userId().bare, cfg);
+		SaveFeedConfig(session->userId().bare, cfg, false);
 	}
 }
 
@@ -599,7 +601,7 @@ void MarkAllFeedRead(
 		}
 	}
 	if (changed) {
-		SaveFeedConfig(session->userId().bare, cfg);
+		SaveFeedConfig(session->userId().bare, cfg, false);
 	}
 }
 
