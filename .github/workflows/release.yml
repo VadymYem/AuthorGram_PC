@@ -864,6 +864,15 @@ jobs:
           if os.path.isfile(prev_manifest):
               try:
                   old = json.load(open(prev_manifest, encoding="utf-8"))
+                  if (
+                      old.get("tag") == tag
+                      and isinstance(old.get("build_number"), int)
+                      and 0 < old["build_number"] < build_number
+                  ):
+                      build_number = old["build_number"]
+                      old_commit = old.get("commit", "")
+                      if isinstance(old_commit, str) and len(old_commit) == 40 and all(c in "0123456789abcdef" for c in old_commit):
+                          commit = old_commit
                   for a in old.get("assets", []):
                       if isinstance(a, dict) and a.get("name"):
                           by_name[a["name"]] = a
