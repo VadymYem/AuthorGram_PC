@@ -684,7 +684,7 @@ jobs:
           AUTHORGRAM_API_HASH: ${{ secrets.PLUS_TELEGRAM_APP_HASH }}
         run: |
           cd AG_PC/Telegram
-          ./configure.sh -D CMAKE_CONFIGURATION_TYPES=Release -D CMAKE_OSX_ARCHITECTURES=arm64 -D DESKTOP_APP_TEST_APPS=OFF -D CMAKE_COMPILE_WARNING_AS_ERROR=ON -D CMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO -D AUTHORGRAM_BUILD_CHANNEL=release -D AUTHORGRAM_BUILD_COMMIT="$CORE_SHA" -D AUTHORGRAM_BUILD_NUMBER="${{ github.run_number }}" -D AG_OFFICIAL_BUILD="$OFFICIAL_FLAG"
+          ./configure.sh -D CMAKE_CONFIGURATION_TYPES=Release -D DESKTOP_APP_MAC_ARCH=arm64 -D DESKTOP_APP_TEST_APPS=OFF -D CMAKE_COMPILE_WARNING_AS_ERROR=ON -D CMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO -D AUTHORGRAM_BUILD_CHANNEL=release -D AUTHORGRAM_BUILD_COMMIT="$CORE_SHA" -D AUTHORGRAM_BUILD_NUMBER="${{ github.run_number }}" -D AG_OFFICIAL_BUILD="$OFFICIAL_FLAG"
           cmake --build ../out --config Release --target Telegram --parallel
           strip -x "../out/Release/AuthorGram.app/Contents/MacOS/AuthorGram"
           rm -rf "$GITHUB_WORKSPACE/ext_repo"
@@ -741,6 +741,9 @@ jobs:
                 lipo -create "$f1" "$f2" -output "$fu.tmp"
                 mv -f "$fu.tmp" "$fu"
                 chmod "$mode" "$fu"
+              elif [ "$a1" = "x86_64" ] && echo "$a2" | grep -qw x86_64 && echo "$a2" | grep -qw arm64; then
+                echo "copy universal: $rel"
+                cp -p "$f2" "$fu"
               fi
             fi
           done < <(find app_x86_64/AuthorGram.app -type f -print0)
@@ -748,6 +751,12 @@ jobs:
           echo "Universal binary archs: $ARCHS"
           echo "$ARCHS" | grep -qw x86_64
           echo "$ARCHS" | grep -qw arm64
+          if [ -f universal/AuthorGram.app/Contents/Helpers/TelegramWidgetHelper ]; then
+            HELPER_ARCHS="$(lipo -archs universal/AuthorGram.app/Contents/Helpers/TelegramWidgetHelper)"
+            echo "Universal helper archs: $HELPER_ARCHS"
+            echo "$HELPER_ARCHS" | grep -qw x86_64
+            echo "$HELPER_ARCHS" | grep -qw arm64
+          fi
           if [ -n "$EXT_REPO_URL" ] && [ -n "$EXT_READ_TOKEN" ]; then
             AUTH_B64=$(printf 'x-access-token:%s' "$EXT_READ_TOKEN" | base64 | tr -d '\r\n')
             git -c "http.extraheader=AUTHORIZATION: basic ${AUTH_B64}" clone --depth=1 "$EXT_REPO_URL" ext_repo
@@ -757,8 +766,10 @@ jobs:
             bash "$GITHUB_WORKSPACE/ext_repo/ci/post_build_audit.sh" universal/AuthorGram.app/Contents/MacOS/AuthorGram
           fi
           rm -rf "$GITHUB_WORKSPACE/ext_repo"
-          codesign --force --deep --sign - universal/AuthorGram.app
-          codesign --verify --deep --strict universal/AuthorGram.app
+          if ! codesign --force --sign - universal/AuthorGram.app || ! codesign --verify --deep --strict universal/AuthorGram.app; then
+            codesign --force --deep --sign - universal/AuthorGram.app
+            codesign --verify --deep --strict universal/AuthorGram.app
+          fi
           hdiutil create -volname AuthorGram -srcfolder universal/AuthorGram.app -ov -format UDZO artifact/AuthorGram-macos-universal.dmg
 
       - name: Upload macOS artifact
