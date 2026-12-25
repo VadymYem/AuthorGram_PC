@@ -623,7 +623,7 @@ jobs:
           name: stage-macos-x86_64.tar
           path: stage/stage-macos-x86_64.tar
           archive: false
-          retention-days: 1
+          retention-days: 3
           if-no-files-found: error
 
   macos-arm64:
@@ -703,7 +703,7 @@ jobs:
           name: stage-macos-arm64.tar
           path: stage/stage-macos-arm64.tar
           archive: false
-          retention-days: 1
+          retention-days: 3
           if-no-files-found: error
 
   macos:
